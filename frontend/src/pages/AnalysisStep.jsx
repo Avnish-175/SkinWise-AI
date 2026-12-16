@@ -27,6 +27,11 @@ export default function AnalysisStep({ isAnalyzing, error, onBack, onRetry }) {
           <p className="question-helper">
             Running local PyTorch visual analysis and database-backed personalization.
           </p>
+          <div className="skeleton-stack" aria-hidden="true">
+            <div className="skeleton-line" style={{ width: "85%" }} />
+            <div className="skeleton-line" style={{ width: "70%" }} />
+            <div className="skeleton-line" style={{ width: "60%" }} />
+          </div>
         </div>
       ) : null}
 
