@@ -9,7 +9,9 @@ A mobile-first skincare companion built with **Python**, **FastAPI**, **PyTorch*
 - **Phase 1 — Complete:** project foundation and dataset feasibility research.
 - **Phase 2 — Complete and hardened:** in-memory image-quality pipeline and questionnaire-based profile API.
 - **Phase 3 — Implemented:** responsive frontend, API integration, PWA shell, and regression tests.
-- **Next:** validate the current baseline locally, then begin the custom CNN milestone only after dataset licensing and labels are confirmed.
+- **Phase 4 — Implemented:** custom PyTorch CNN training and evaluation pipeline.
+- **Phase 5 — Implemented:** MobileNetV3-Small transfer learning and held-out benchmark tooling. Runtime training/benchmark results depend on a permitted dataset and have not been asserted here.
+- **Next:** integrate the selected image model into the existing FastAPI image-analysis flow after dataset licensing and model evaluation are confirmed.
 
 ## Project structure
 
@@ -27,6 +29,10 @@ SkinWise-AI/
 │   ├── index.html
 │   ├── manifest.webmanifest
 │   └── sw.js
+├── ml/models/
+├── ml/datasets/
+├── ml/training/
+├── ml/evaluation/
 ├── ml/preprocessing/
 ├── tests/
 ├── docs/
