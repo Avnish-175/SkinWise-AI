@@ -1,8 +1,8 @@
 """In-memory MobileNetV3-Small inference service for SkinWise AI.
 
-Loads a locally trained checkpoint from SKINWISE_ACNE_MODEL_PATH, caches it,
-and runs deterministic evaluation preprocessing. Never downloads weights or
-datasets during API requests.
+Loads a local checkpoint, preferring SKINWISE_ACNE_MODEL_PATH when supplied
+and otherwise using the repository's standard model-artifact location. The
+model is cached in memory and no weights or datasets are downloaded at runtime.
 """
 
 from __future__ import annotations
@@ -19,6 +19,10 @@ from ml.datasets.dataset import get_eval_transforms
 from ml.models.mobilenet import build_mobilenet_v3_small
 
 MODEL_ENV_VAR = "SKINWISE_ACNE_MODEL_PATH"
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CHECKPOINT_PATH = (
+    PROJECT_ROOT / "ml" / "artifacts" / "mobilenet_v3_small" / "best_model.pt"
+)
 
 _CACHED_MODEL: torch.nn.Module | None = None
 _CACHED_PATH: str | None = None
@@ -37,24 +41,44 @@ def _get_device() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def _resolve_checkpoint_path() -> tuple[Path, bool]:
+    """Return the configured checkpoint path, or the repository default.
+
+    Relative environment-variable paths are resolved from the repository root,
+    not from the shell's current working directory.
+    """
+    configured_path = os.environ.get(MODEL_ENV_VAR, "").strip()
+    if configured_path:
+        path = Path(configured_path).expanduser()
+        if not path.is_absolute():
+            path = PROJECT_ROOT / path
+        return path.resolve(), True
+
+    return DEFAULT_CHECKPOINT_PATH.resolve(), False
+
+
 def _load_cached_model() -> tuple[torch.nn.Module | None, torch.device, str | None]:
-    """Load and cache the MobileNetV3-Small checkpoint if configured and valid."""
+    """Load and cache the MobileNetV3-Small checkpoint if it exists and is valid."""
     global _CACHED_MODEL, _CACHED_PATH, _CACHED_DEVICE
 
-    raw_path = os.environ.get(MODEL_ENV_VAR, "").strip()
-    if not raw_path:
-        return None, _get_device(), (
-            f"CNN analysis is unavailable because {MODEL_ENV_VAR} is not configured."
-        )
-
-    ckpt_path = Path(raw_path)
-    if not ckpt_path.is_file():
-        return None, _get_device(), (
-            "CNN analysis is unavailable because the configured model checkpoint could not be found."
-        )
-
+    ckpt_path, explicitly_configured = _resolve_checkpoint_path()
     device = _get_device()
-    resolved = str(ckpt_path.resolve())
+
+    if not ckpt_path.is_file():
+        if explicitly_configured:
+            message = (
+                f"CNN analysis is unavailable because the checkpoint configured in "
+                f"{MODEL_ENV_VAR} was not found."
+            )
+        else:
+            message = (
+                "CNN analysis is unavailable because the default checkpoint was not found at "
+                "ml/artifacts/mobilenet_v3_small/best_model.pt. Place the trained checkpoint "
+                "at that location or set SKINWISE_ACNE_MODEL_PATH to its location."
+            )
+        return None, device, message
+
+    resolved = str(ckpt_path)
     if _CACHED_MODEL is not None and _CACHED_PATH == resolved and _CACHED_DEVICE == device:
         return _CACHED_MODEL, device, None
 
@@ -69,7 +93,10 @@ def _load_cached_model() -> tuple[torch.nn.Module | None, torch.device, str | No
         model.load_state_dict(state_dict, strict=True)
         model.eval()
     except Exception:
-        return None, device, "CNN analysis is unavailable because the model checkpoint could not be loaded."
+        return None, device, (
+            "CNN analysis is unavailable because the local model checkpoint could not be loaded. "
+            "Confirm that it is the trained SkinWise AI MobileNetV3-Small checkpoint."
+        )
 
     _CACHED_MODEL = model
     _CACHED_PATH = resolved
