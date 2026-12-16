@@ -203,6 +203,72 @@
         });
         document.getElementById("routine-disclaimer").textContent = routine.disclaimer;
         document.getElementById("routine-result").hidden = false;
+
+        const productsSection = document.getElementById("products-result");
+        const productsStatus = document.getElementById("products-status");
+        const productsContainer = document.getElementById("products-categories");
+        productsStatus.textContent = "Searching Indian retailers…";
+        productsContainer.replaceChildren();
+        productsSection.hidden = false;
+
+        try {
+          const prodRes = await fetch(API_BASE + "/api/v1/recommendations/products", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              skin_type: data.estimated_skin_type,
+              is_sensitive: data.sensitivity.is_sensitive,
+              sensitivity_level: data.sensitivity.level,
+              product_sensitivities: data.sensitivity.reported_product_sensitivities,
+              suggested_ingredients: routine.suggested_ingredients.map(i => i.name),
+              acne_grade: latestAcneGrade
+            })
+          });
+          if (!prodRes.ok) throw new Error("Unable to load product suggestions.");
+          const prodData = await prodRes.json();
+          productsStatus.textContent = prodData.provider_message;
+          document.getElementById("products-disclaimer").textContent = prodData.disclaimer;
+
+          prodData.categories.forEach(group => {
+            const wrap = document.createElement("div");
+            wrap.className = "profile-summary";
+            const kicker = document.createElement("span");
+            kicker.className = "result-kicker";
+            kicker.textContent = group.category.toUpperCase();
+            wrap.appendChild(kicker);
+
+            const listEl = document.createElement("ul");
+            listEl.className = "uncertainty-list";
+            if (group.products.length > 0) {
+              group.products.forEach(p => {
+                const li = document.createElement("li");
+                const priceText = p.price_verified && p.price_inr !== null ? `₹${p.price_inr}` : "Price unverified";
+                const link = document.createElement("a");
+                link.href = p.product_url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = p.product_name;
+                li.append(link, ` — ${p.retailer} (${priceText}) · ${p.compatibility_notes}`);
+                listEl.appendChild(li);
+              });
+            } else {
+              group.fallback_search_links.forEach(fb => {
+                const li = document.createElement("li");
+                const link = document.createElement("a");
+                link.href = fb.search_url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = `Search ${group.category} on ${fb.retailer}`;
+                li.appendChild(link);
+                listEl.appendChild(li);
+              });
+            }
+            wrap.appendChild(listEl);
+            productsContainer.appendChild(wrap);
+          });
+        } catch (prodErr) {
+          productsStatus.textContent = prodErr.message || "Product discovery is currently unavailable.";
+        }
       }
 
       document.getElementById("profile-result").scrollIntoView({behavior: "smooth", block: "start"});

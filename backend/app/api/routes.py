@@ -5,12 +5,17 @@ from __future__ import annotations
 from fastapi import APIRouter, File, UploadFile
 
 from backend.app.schemas.image import ImageAnalyzeResponse, ImageQualityResponse
+from backend.app.schemas.product import (
+    ProductRecommendationRequest,
+    ProductRecommendationResponse,
+)
 from backend.app.schemas.questionnaire import SkinProfileRequest, SkinProfileResponse
 from backend.app.schemas.routine import RoutineRequest, RoutineResponse
 from backend.app.services.image_service import (
     analyze_uploaded_image,
     evaluate_uploaded_image,
 )
+from backend.app.services.product_matching_service import recommend_products
 from backend.app.services.questionnaire_service import classify_skin_profile
 from backend.app.services.routine_service import generate_routine
 
@@ -69,3 +74,15 @@ async def recommend_routine(
 ) -> RoutineResponse:
     """Generate a personalized AM/PM skincare routine and ingredient guidance."""
     return generate_routine(payload)
+
+
+@router.post(
+    "/api/v1/recommendations/products",
+    response_model=ProductRecommendationResponse,
+    tags=["recommendations"],
+)
+async def discover_products(
+    payload: ProductRecommendationRequest,
+) -> ProductRecommendationResponse:
+    """Discover India-available skincare products matching the user's routine."""
+    return recommend_products(payload)
