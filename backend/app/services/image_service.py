@@ -25,13 +25,22 @@ async def _read_and_validate_upload(file: UploadFile) -> bytes:
             detail="Unsupported file type. Please upload a JPEG, PNG, or WEBP image.",
         )
 
-    image_bytes = await file.read()
-    if len(image_bytes) > MAX_FILE_SIZE_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Image exceeds the 10 MB size limit.",
-        )
-    return image_bytes
+    # Read in bounded chunks so an oversized upload is rejected without
+    # buffering the entire request body in application memory.
+    chunks: list[bytes] = []
+    total_bytes = 0
+    while True:
+        chunk = await file.read(min(1024 * 1024, MAX_FILE_SIZE_BYTES + 1 - total_bytes))
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_FILE_SIZE_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Image exceeds the 10 MB size limit.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _run_quality_check(image_bytes: bytes) -> ImageQualityResponse:
