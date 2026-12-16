@@ -14,6 +14,7 @@ A mobile-first skincare companion built with **Python**, **FastAPI**, **PyTorch*
 - **Phase 6 — Implemented:** FastAPI MobileNetV3-Small inference endpoint with optional local checkpoint, cached model loading, and frontend display. No trained checkpoint or validated prediction performance is bundled.
 - **Phase 7 — Implemented:** questionnaire-based AM/PM routine guidance and cosmetic ingredient cautions. This is deterministic general guidance, not medical advice.
 - **Phase 8 — Implemented:** India-first multi-source product discovery through optional SerpAPI Google Shopping or Brave Search API providers, with retailer search-link fallbacks. Search results do not guarantee current stock, final checkout prices, or ingredient compatibility.
+- **Phase 9 — Implemented; static review completed:** integration and privacy review, safer inference failure handling, and frontend stale-result/error handling. End-to-end runtime verification remains outstanding.
 
 ## Project structure
 
@@ -72,3 +73,4 @@ Photos are not intentionally persisted by application code. Multipart frameworks
 - [Phase 6 FastAPI inference integration](docs/PHASE6_FASTAPI_MODEL_INTEGRATION.md)
 - [Phase 7 routine recommendation engine](docs/PHASE7_ROUTINE_RECOMMENDATION_ENGINE.md)
 - [Phase 8 product discovery](docs/PHASE8_PRODUCT_DISCOVERY.md)
+- [Phase 9 integration and readiness](docs/PHASE9_INTEGRATION_AND_READINESS.md)
