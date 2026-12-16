@@ -66,7 +66,7 @@
             <label class="field"><span>How easily does your skin get irritated?</span><select name="irritation_or_sensitivity" required><option value="low" selected>Rarely</option><option value="moderate">Sometimes</option><option value="high">Often</option></select></label>
             <label class="field"><span>Where do you notice oiliness?</span><select name="oily_areas" required><option value="none">No particular area</option><option value="t_zone">Forehead, nose and chin (T-zone)</option><option value="all_over">Across most of my face</option><option value="cheeks_or_patches">Cheeks or specific patches</option></select></label>
           </div>
-          <label class="field sensitivity-field"><span>Any ingredients or products that have bothered your skin?</span><input name="product_sensitivities" type="text" maxlength="300" placeholder="e.g. fragrance, certain exfoliants (optional)"><small>Separate multiple items with commas. Only include what you already know.</small></label>
+          <label class="field sensitivity-field"><span>Any ingredients known to irritate your skin?</span><input name="product_sensitivities" type="text" maxlength="300" placeholder="e.g. fragrance, certain exfoliants (optional)"><small>Enter ingredient names (not product brand names), separated by commas. Only include known triggers.</small></label>
           <button class="button button-primary" type="submit" id="submit-profile">Build my skin profile <span>→</span></button>
         </form>
       </section>
@@ -99,6 +99,10 @@
         <div class="profile-summary">
           <span class="result-kicker">APPROACH CAUTIOUSLY</span>
           <ul id="cautious-ingredients-list" class="uncertainty-list"></ul>
+        </div>
+        <div class="profile-summary">
+          <span class="result-kicker">WHY THESE SUGGESTIONS?</span>
+          <ul id="routine-explanations-list" class="uncertainty-list"></ul>
         </div>
         <p class="disclaimer" id="routine-disclaimer"></p>
       </section>
