@@ -56,11 +56,24 @@ def create_splits(
     if abs((train_ratio + val_ratio + test_ratio) - 1.0) > 1e-6:
         raise ValueError("train_ratio + val_ratio + test_ratio must equal 1.0")
 
+    if not records:
+        raise ValueError("Cannot create dataset splits from an empty record list.")
+    if min(train_ratio, val_ratio, test_ratio) <= 0:
+        raise ValueError("All split ratios must be greater than zero.")
+
     labels = [r.label for r in records]
     subjects = [r.subject_id for r in records]
     has_all_subjects = all(s is not None and s != "" for s in subjects)
+    unique_subjects = set(subjects)
 
-    if has_all_subjects and len(set(subjects)) > 1:
+    if has_all_subjects and len(unique_subjects) < 3:
+        raise ValueError(
+            "At least three distinct subject_id groups are required for disjoint "
+            "train/validation/test splits. Add more subjects or explicitly use a "
+            "non-subject-independent split after reviewing the leakage risk."
+        )
+
+    if has_all_subjects:
         subject_independent = True
         limitation_note = None
 
