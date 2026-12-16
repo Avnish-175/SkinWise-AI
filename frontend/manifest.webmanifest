@@ -1,0 +1,9 @@
+{
+  "name": "SkinWise AI",
+  "short_name": "SkinWise",
+  "description": "A thoughtful skincare companion.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#f6f4ef"
+}

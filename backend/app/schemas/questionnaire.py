@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class FrequencyLevel(str, Enum):
@@ -34,22 +34,23 @@ class SensitivityLevel(str, Enum):
 
 
 class SkinProfileRequest(BaseModel):
-    oiliness: FrequencyLevel = Field(
-        ..., description="How oily your skin feels a few hours after cleansing."
-    )
-    dryness_or_tightness: FrequencyLevel = Field(
-        ..., description="How often your skin feels dry, tight, or flaky."
-    )
-    irritation_or_sensitivity: FrequencyLevel = Field(
-        ..., description="How easily your skin gets irritated, stings, or reddens."
-    )
-    oily_areas: OilinessArea = Field(
-        ..., description="Where oiliness is most noticeable on your face."
-    )
-    product_sensitivities: list[str] = Field(
-        default_factory=list,
-        description="Known ingredients or product types that trigger reactions (e.g., fragrance, alcohol).",
-    )
+    oiliness: FrequencyLevel = Field(..., description="How oily your skin feels a few hours after cleansing.")
+    dryness_or_tightness: FrequencyLevel = Field(..., description="How often your skin feels dry, tight, or flaky.")
+    irritation_or_sensitivity: FrequencyLevel = Field(..., description="How often products or environmental factors irritate your skin.")
+    oily_areas: OilinessArea = Field(..., description="Where oiliness is most noticeable.")
+    product_sensitivities: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("product_sensitivities")
+    @classmethod
+    def clean_product_sensitivities(cls, values: list[str]) -> list[str]:
+        cleaned = []
+        for value in values:
+            item = value.strip()
+            if item and item not in cleaned:
+                if len(item) > 80:
+                    raise ValueError("Each sensitivity entry must be 80 characters or fewer.")
+                cleaned.append(item)
+        return cleaned
 
 
 class SensitivityIndicators(BaseModel):
@@ -66,6 +67,5 @@ class SkinProfileResponse(BaseModel):
     uncertainty_notes: list[str] = Field(default_factory=list)
     source: str = "questionnaire"
     disclaimer: str = (
-        "This profile is estimated solely from your questionnaire responses "
-        "and is not a medical diagnosis."
+        "This is a broad estimate based only on your answers, not a medical assessment or diagnosis."
     )

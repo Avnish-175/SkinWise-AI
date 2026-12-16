@@ -1,0 +1,144 @@
+(() => {
+  const API_BASE = (window.SKINWISE_API_BASE || "").replace(/\/$/, "");
+  const photoInput = document.getElementById("photo-input");
+  const previewWrap = document.getElementById("preview-wrap");
+  const preview = document.getElementById("photo-preview");
+  const fileName = document.getElementById("file-name");
+  const checkButton = document.getElementById("check-photo");
+  const qualityResult = document.getElementById("quality-result");
+  const uploadZone = document.getElementById("upload-zone");
+  let selectedFile = null;
+  let previewUrl = null;
+
+  function showQuality(state, title, detail) {
+    qualityResult.dataset.state = state;
+    qualityResult.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const message = document.createElement("span");
+    message.textContent = detail;
+    qualityResult.append(heading, message);
+    qualityResult.hidden = false;
+  }
+
+  function clearPreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    selectedFile = null;
+    photoInput.value = "";
+    preview.removeAttribute("src");
+    previewWrap.hidden = true;
+    uploadZone.hidden = false;
+    checkButton.disabled = true;
+    qualityResult.hidden = true;
+  }
+
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      showQuality("error", "Unsupported image", "Please choose a JPEG, PNG or WEBP image.");
+      photoInput.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showQuality("error", "Image is too large", "Choose an image smaller than 10 MB.");
+      photoInput.value = "";
+      return;
+    }
+    selectedFile = file;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    preview.src = previewUrl;
+    fileName.textContent = file.name;
+    previewWrap.hidden = false;
+    uploadZone.hidden = true;
+    checkButton.disabled = false;
+    qualityResult.hidden = true;
+  });
+
+  document.getElementById("remove-photo").addEventListener("click", clearPreview);
+
+  checkButton.addEventListener("click", async () => {
+    if (!selectedFile) return;
+    checkButton.disabled = true;
+    checkButton.textContent = "Checking photo…";
+    qualityResult.hidden = true;
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+    try {
+      const response = await fetch(API_BASE + "/api/v1/image/quality", {
+        method: "POST",
+        body: formData
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "The photo could not be checked.");
+      const labels = {
+        acceptable: "Photo looks suitable",
+        blurry: "Photo appears blurry",
+        poor_lighting: "Lighting needs adjustment",
+        face_not_detected: "No face detected"
+      };
+      const detail = data.retake_suggestion || data.explanation;
+      showQuality(data.status === "acceptable" ? "success" : "error", labels[data.status] || "Photo checked", detail);
+    } catch (error) {
+      showQuality("error", "Couldn't reach SkinWise AI", error.message || "Check that the API is running and try again.");
+    } finally {
+      checkButton.disabled = !selectedFile;
+      checkButton.innerHTML = 'Check photo quality <span>↗</span>';
+    }
+  });
+
+  document.getElementById("skin-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = document.getElementById("submit-profile");
+    const formData = new FormData(form);
+    const payload = {
+      oiliness: formData.get("oiliness"),
+      dryness_or_tightness: formData.get("dryness_or_tightness"),
+      irritation_or_sensitivity: formData.get("irritation_or_sensitivity"),
+      oily_areas: formData.get("oily_areas"),
+      product_sensitivities: String(formData.get("product_sensitivities") || "")
+        .split(",").map(item => item.trim()).filter(Boolean)
+    };
+    submit.disabled = true;
+    submit.textContent = "Building your profile…";
+    try {
+      const response = await fetch(API_BASE + "/api/v1/questionnaire/skin-profile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Your answers could not be processed.");
+      document.getElementById("skin-type").textContent = data.estimated_skin_type;
+      document.getElementById("skin-explanation").textContent = data.explanation;
+      document.getElementById("sensitivity-level").textContent = data.sensitivity.level;
+      document.getElementById("profile-disclaimer").textContent = data.disclaimer;
+      const list = document.getElementById("uncertainty-list");
+      list.replaceChildren();
+      data.uncertainty_notes.forEach(note => {
+        const item = document.createElement("li");
+        item.textContent = note;
+        list.append(item);
+      });
+      document.getElementById("profile-result").hidden = false;
+      document.getElementById("profile-result").scrollIntoView({behavior: "smooth", block: "start"});
+    } catch (error) {
+      window.alert(error.message || "Unable to build your profile. Please try again.");
+    } finally {
+      submit.disabled = false;
+      submit.innerHTML = 'Build my skin profile <span>→</span>';
+    }
+  });
+
+  document.getElementById("edit-profile").addEventListener("click", () => {
+    document.getElementById("profile-result").hidden = true;
+    document.getElementById("skin-form").scrollIntoView({behavior: "smooth", block: "center"});
+  });
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+})();

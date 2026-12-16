@@ -1,22 +1,20 @@
-# Privacy & Responsible AI Policy
+# Privacy & Responsible AI
 
-> **Phase 1 Governance** — Core privacy, safety, and transparency requirements for SkinWise AI.
+## Image handling
+- SkinWise AI does not create a photo gallery, user profile, or permanent image record.
+- Application code reads only up to the configured upload limit, processes image bytes in memory, and closes the upload object after processing.
+- The application does not intentionally write selfies to project storage, a database, analytics, or application logs.
+- **Important framework/deployment limitation:** multipart request parsers may temporarily spool uploaded file data to a system temporary file before the route handler receives it. Therefore, the current implementation does not promise RAM-only processing end-to-end. Production deployment must review the web server/framework upload behavior, restrict and protect temporary storage, use encrypted ephemeral storage where appropriate, and configure request-size limits at the reverse proxy or platform.
+- The browser preview uses a temporary object URL and revokes it when the photo is removed or replaced. The service worker does not cache API responses or images.
 
----
+## Responsible outputs
+- Photo checks describe blur, lighting, and face presence only; they are not skin-health measurements.
+- Skin type and sensitivity are questionnaire-derived estimates. Sensitivity is separate from skin type.
+- Outputs are not medical diagnoses and must not recommend prescription treatment.
+- Avoid numerical skin-health scores and claims that a selfie measures skin hydration.
+- Clearly communicate uncertainty and encourage professional care for persistent, painful, rapidly changing, or concerning symptoms.
 
-## 1. Image Privacy & Data Retention
-
-- **No Default Retention:** Facial images uploaded or captured via camera **must not** be retained by default.
-- **Temporary Processing Only:** Images are processed in-memory or in ephemeral temporary storage solely for the duration of the inference request, then immediately discarded.
-- **Explicit Consent for Storage:** Persistent photo storage (e.g., for progress tracking) **must** be opt-in and require explicit, informed user consent.
-
----
-
-## 2. Responsible AI & Clinical Boundaries
-
-- **Not a Medical Device:** SkinWise AI is a cosmetic skincare guidance and product-discovery tool. It **must not** provide medical diagnoses, disease labels, or clinical treatment recommendations.
-- **No Numerical Skin-Health Score:** The application **must not** generate an aggregate numerical "skin health score" (e.g., "82/100").
-- **Uncertainty & Transparency:**
-  - Model outputs must be presented as **cautious visual estimates** with clear uncertainty/confidence framing.
-  - The UI must clearly distinguish **user-provided questionnaire answers** (e.g., skin type, sensitivity, preferences) from **model-observed visual cues**.
-- **Target Audience:** Initial target audience is **adults (18+)**.
+## Data and model governance
+- Dataset terms must be reviewed before downloading, training, evaluation, or commercial use.
+- Evaluate performance across skin tones, lighting conditions, and capture devices before making broad performance claims.
+- Do not retain facial photos by default. Any future retention must be explicit, opt-in, purpose-limited, and supported by a documented deletion process.

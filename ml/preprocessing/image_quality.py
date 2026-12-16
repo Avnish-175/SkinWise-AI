@@ -1,18 +1,20 @@
-"""Lightweight image quality assessment pipeline for SkinWise AI.
+"""Lightweight image quality assessment for SkinWise AI.
 
-Provides in-memory image validation, modular face detection, blur detection
-(Laplacian variance), and lighting assessment (luminance statistics).
-Does not interpret image quality as skin health or perform medical diagnosis.
+The pipeline validates supported image formats, detects a face, and estimates
+photo blur and lighting. It does not infer skin health or diagnose conditions.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from functools import lru_cache
 from typing import Protocol
 
 import cv2
 import numpy as np
+
+MAX_IMAGE_PIXELS = 25_000_000
 
 
 class QualityStatus(str, Enum):
@@ -26,18 +28,15 @@ class QualityStatus(str, Enum):
 class FaceDetectionResult:
     detected: bool
     face_count: int
-    primary_box: tuple[int, int, int, int] | None = None  # (x, y, w, h)
+    primary_box: tuple[int, int, int, int] | None = None
 
 
 class FaceDetector(Protocol):
-    """Modular interface so the face detector can be swapped later."""
-
-    def detect(self, gray_image: np.ndarray) -> FaceDetectionResult:
-        ...
+    def detect(self, gray_image: np.ndarray) -> FaceDetectionResult: ...
 
 
 class HaarCascadeFaceDetector:
-    """Lightweight OpenCV Haar Cascade frontal face detector."""
+    """Lightweight OpenCV frontal-face detector; not a biometric identifier."""
 
     def __init__(self) -> None:
         cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
@@ -53,16 +52,16 @@ class HaarCascadeFaceDetector:
             minSize=(60, 60),
         )
         if len(faces) == 0:
-            return FaceDetectionResult(detected=False, face_count=0, primary_box=None)
-
-        # Select the largest detected face by area
+            return FaceDetectionResult(False, 0, None)
         largest = max(faces, key=lambda box: int(box[2]) * int(box[3]))
-        x, y, w, h = (int(largest[0]), int(largest[1]), int(largest[2]), int(largest[3]))
-        return FaceDetectionResult(
-            detected=True,
-            face_count=len(faces),
-            primary_box=(x, y, w, h),
-        )
+        x, y, w, h = (int(value) for value in largest)
+        return FaceDetectionResult(True, len(faces), (x, y, w, h))
+
+
+@lru_cache(maxsize=1)
+def _default_detector() -> HaarCascadeFaceDetector:
+    """Load the cascade once per process instead of once per uploaded photo."""
+    return HaarCascadeFaceDetector()
 
 
 @dataclass(frozen=True)
@@ -86,23 +85,37 @@ class ImageQualityResult:
 
 
 class InvalidImageError(ValueError):
-    """Raised when uploaded bytes cannot be decoded into a valid image."""
+    """Raised for empty, unsupported, corrupt, or unsafe-dimension images."""
+
+
+def detect_image_format(image_bytes: bytes) -> str:
+    """Identify supported formats from their file signatures, not their filename."""
+    if image_bytes.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    if image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if (
+        len(image_bytes) >= 12
+        and image_bytes[:4] == b"RIFF"
+        and image_bytes[8:12] == b"WEBP"
+    ):
+        return "webp"
+    raise InvalidImageError("Unsupported image contents. Use a valid JPEG, PNG, or WEBP file.")
 
 
 def decode_image_bytes(image_bytes: bytes) -> np.ndarray:
-    """Decode raw image bytes in memory without writing to disk."""
+    """Decode supported image bytes in memory and enforce basic dimension limits."""
     if not image_bytes:
         raise InvalidImageError("Uploaded image is empty.")
-
-    np_buffer = np.frombuffer(image_bytes, dtype=np.uint8)
-    image = cv2.imdecode(np_buffer, cv2.IMREAD_COLOR)
+    detect_image_format(image_bytes)
+    image = cv2.imdecode(np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
     if image is None or image.size == 0:
-        raise InvalidImageError("Unable to decode image. File may be corrupted or unsupported.")
-
+        raise InvalidImageError("Unable to decode image. The file may be corrupted.")
     height, width = image.shape[:2]
     if width < 64 or height < 64:
         raise InvalidImageError("Image resolution is too small (minimum 64x64 pixels).")
-
+    if width * height > MAX_IMAGE_PIXELS:
+        raise InvalidImageError("Image dimensions are too large. Please resize the photo and retry.")
     return image
 
 
@@ -115,15 +128,12 @@ def assess_image_quality(
     max_dark_ratio: float = 0.55,
     max_bright_ratio: float = 0.45,
 ) -> ImageQualityResult:
-    """Run validation, face detection, lighting, and blur checks on image bytes."""
+    """Run face, blur, and lighting checks without persisting the uploaded image."""
     image = decode_image_bytes(image_bytes)
     height, width = image.shape[:2]
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-    face_detector = detector or HaarCascadeFaceDetector()
-    face_result = face_detector.detect(gray)
-
-    # Evaluate blur and lighting on the face ROI if detected, otherwise full image
+    face_result = (detector or _default_detector()).detect(gray)
     if face_result.detected and face_result.primary_box is not None:
         x, y, w, h = face_result.primary_box
         roi_gray = gray[y : y + h, x : x + w]
@@ -148,43 +158,34 @@ def assess_image_quality(
 
     if not face_result.detected:
         return ImageQualityResult(
-            status=QualityStatus.FACE_NOT_DETECTED,
-            metrics=metrics,
-            explanation="No clear front-facing face was detected in the photo.",
-            retake_suggestion=(
-                "Center your face in the frame, look directly at the camera, "
-                "and avoid heavy obstructions like sunglasses or hands."
-            ),
+            QualityStatus.FACE_NOT_DETECTED,
+            metrics,
+            "No clear face was detected in the photo.",
+            "Center your face, look toward the camera, and remove obstructions such as hands or sunglasses.",
         )
 
-    is_too_dark = mean_brightness < min_brightness or dark_pixel_ratio > max_dark_ratio
-    is_too_bright = mean_brightness > max_brightness or bright_pixel_ratio > max_bright_ratio
-    if is_too_dark or is_too_bright:
-        condition = "too dark" if is_too_dark else "overexposed"
+    too_dark = mean_brightness < min_brightness or dark_pixel_ratio > max_dark_ratio
+    too_bright = mean_brightness > max_brightness or bright_pixel_ratio > max_bright_ratio
+    if too_dark or too_bright:
+        condition = "too dark" if too_dark else "overexposed"
         return ImageQualityResult(
-            status=QualityStatus.POOR_LIGHTING,
-            metrics=metrics,
-            explanation=f"The lighting in the photo appears {condition} for reliable visual analysis.",
-            retake_suggestion=(
-                "Move to an evenly lit area (such as near a window with indirect daylight) "
-                "and avoid harsh backlighting or strong shadows."
-            ),
+            QualityStatus.POOR_LIGHTING,
+            metrics,
+            f"The photo appears {condition} for consistent visual analysis.",
+            "Move to evenly distributed light, preferably indirect daylight, and avoid harsh shadows or direct flash.",
         )
 
     if blur_score < blur_threshold:
         return ImageQualityResult(
-            status=QualityStatus.BLURRY,
-            metrics=metrics,
-            explanation="The photo appears out of focus or has motion blur.",
-            retake_suggestion=(
-                "Hold your phone steady, tap the screen to focus on your face, "
-                "and wipe the camera lens if needed."
-            ),
+            QualityStatus.BLURRY,
+            metrics,
+            "The photo appears out of focus or affected by motion blur.",
+            "Hold the phone steady, tap your face to focus, and clean the camera lens.",
         )
 
     return ImageQualityResult(
-        status=QualityStatus.ACCEPTABLE,
-        metrics=metrics,
-        explanation="The photo is clear, evenly lit, and shows a front-facing face.",
-        retake_suggestion=None,
+        QualityStatus.ACCEPTABLE,
+        metrics,
+        "The photo is sufficiently clear and evenly lit for the next step.",
+        None,
     )

@@ -1,58 +1,59 @@
-# SkinWise AI – Your Personal Skin Insights Assistant
+# SkinWise AI — Your Personal Skin Insights Assistant
 
-A mobile-first AI skincare companion built with **Python**, **PyTorch**, **FastAPI**, **HTML**, **CSS**, and **vanilla JavaScript**.
+A mobile-first skincare companion built with **Python**, **FastAPI**, **PyTorch**, and **vanilla HTML/CSS/JavaScript**.
 
-> **Disclaimer:** SkinWise AI is a skincare guidance and product-discovery application, **not** a medical diagnostic system.
+> SkinWise AI offers general skincare guidance. It is not a medical diagnostic system.
 
----
+## Current status
 
-## Project Structure
+- **Phase 1 — Complete:** project foundation and dataset feasibility research.
+- **Phase 2 — Complete and hardened:** in-memory image-quality pipeline and questionnaire-based profile API.
+- **Phase 3 — Implemented:** responsive frontend, API integration, PWA shell, and regression tests.
+- **Next:** validate the current baseline locally, then begin the custom CNN milestone only after dataset licensing and labels are confirmed.
+
+## Project structure
 
 ```text
 SkinWise-AI/
-├── backend/
-│   └── app/
-│       ├── api/
-│       ├── services/
-│       ├── models/
-│       ├── schemas/
-│       └── main.py
+├── backend/app/
+│   ├── api/
+│   ├── schemas/
+│   ├── services/
+│   └── main.py
 ├── frontend/
+│   ├── css/styles.css
+│   ├── js/app.js
+│   ├── js/config.js
 │   ├── index.html
-│   ├── css/
-│   ├── js/
-│   └── assets/
-├── ml/
-│   ├── datasets/
-│   ├── preprocessing/
-│   ├── models/
-│   ├── training/
-│   ├── evaluation/
-│   └── artifacts/
+│   ├── manifest.webmanifest
+│   └── sw.js
+├── ml/preprocessing/
+├── tests/
 ├── docs/
-│   ├── DATASET_RESEARCH.md
-│   ├── ML_SCOPE.md
-│   ├── MODEL_PLAN.md
-│   └── PRIVACY_AND_RESPONSIBLE_AI.md
-└── README.md
+└── requirements.txt
 ```
 
----
+## Run locally
 
-## Phase 1 Status: Foundation & Dataset Research
+Install runtime dependencies from `requirements.txt`. Start the API with Uvicorn using `backend.app.main:app`. Serve the `frontend/` directory through a local HTTP static server. The default frontend API origin is `http://127.0.0.1:8000`; change `frontend/js/config.js` when needed.
 
-Phase 1 establishes the project skeleton and completes the dataset feasibility audit before any data download or model training:
+For regression tests, install `requirements-dev.txt` and run pytest.
 
-- [Dataset Research & Feasibility Audit](docs/DATASET_RESEARCH.md)
-- [Initial ML Scope & Feasibility](docs/ML_SCOPE.md)
-- [Model Strategy & Training Plan](docs/MODEL_PLAN.md)
-- [Privacy & Responsible AI Policy](docs/PRIVACY_AND_RESPONSIBLE_AI.md)
-- [Phase 2: Image Quality Pipeline & FastAPI Foundation](docs/PHASE2_API_AND_PIPELINE.md)
+## API
 
----
+- `GET /health`
+- `POST /api/v1/image/quality` — JPEG, PNG, or WEBP photo quality check (10 MiB maximum).
+- `POST /api/v1/questionnaire/skin-profile` — broad questionnaire-derived skin type and sensitivity estimate.
 
-## Planned Tech Stack
+## Responsible use
 
-- **Backend:** Python, FastAPI
-- **ML:** PyTorch, torchvision (`MobileNetV3-Small` + custom CNN baseline)
-- **Frontend:** Plain HTML, CSS, vanilla JavaScript (mobile-first)
+Photos are not intentionally persisted by application code. Multipart frameworks may temporarily spool upload bodies to system temporary storage; see [Privacy & Responsible AI](docs/PRIVACY_AND_RESPONSIBLE_AI.md). No CNN predictions or medical diagnoses are currently provided.
+
+## Documentation
+
+- [Dataset research](docs/DATASET_RESEARCH.md)
+- [ML scope](docs/ML_SCOPE.md)
+- [Model plan](docs/MODEL_PLAN.md)
+- [Privacy and responsible AI](docs/PRIVACY_AND_RESPONSIBLE_AI.md)
+- [Phase 2 API and pipeline](docs/PHASE2_API_AND_PIPELINE.md)
+- [Phase 3 frontend and tests](docs/PHASE3_FRONTEND_AND_TESTS.md)
