@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Disclaimer from "../components/Disclaimer";
 import IngredientCard from "../components/IngredientCard";
 import ProductCard from "../components/ProductCard";
@@ -9,108 +10,170 @@ const GRADE_LABELS = {
   3: "Group 3 (more pronounced visible spots)",
 };
 
+function RoutineCard({ title, steps }) {
+  const [openIndex, setOpenIndex] = useState(null);
+
+  return (
+    <div className="dash-card">
+      <span className="result-kicker">{title}</span>
+      {steps.map((step, idx) => {
+        const isOpen = openIndex === idx;
+        return (
+          <div key={idx} className="routine-step-item">
+            <button
+              type="button"
+              className="routine-step-btn"
+              aria-expanded={isOpen}
+              onClick={() => setOpenIndex(isOpen ? null : idx)}
+            >
+              <span>
+                <span className="routine-step-title">{step.step}</span>
+                <span className="routine-step-guide">{step.guidance}</span>
+              </span>
+              <span className="text-button" aria-hidden="true">
+                {isOpen ? "−" : "+"}
+              </span>
+            </button>
+            {isOpen ? <div className="routine-step-reason">{step.reason}</div> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ResultsDashboard({ results, onBackToQuestionnaire, onRestart }) {
   if (!results) return null;
 
   const { imageAnalysis, profile, routine, products } = results;
+  const todayLabel = new Date().toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
   return (
-    <section className="panel" aria-label="Step 4: Personalized results dashboard">
-      {/* A. Skin Profile */}
-      <div className="result-card">
-        <span className="result-kicker">A. QUESTIONNAIRE SKIN PROFILE</span>
-        <strong className="result-title">
-          {profile.estimated_skin_type} (Sensitivity: {profile.sensitivity.level})
-        </strong>
-        <p>{profile.explanation}</p>
-        {profile.primary_concerns.length > 0 ? (
-          <p>
-            <strong>Primary concerns:</strong> {profile.primary_concerns.join(", ")}
+    <section className="panel anim-enter" aria-label="Step 4: Skin Analysis Results Dashboard">
+      {/* 1. Compact Results Header */}
+      <div className="dashboard-header">
+        <div>
+          <h2>Your Skin Analysis</h2>
+          <p className="dashboard-sub">
+            Your personalized skincare insights and recommendations.
           </p>
-        ) : null}
-        {profile.uncertainty_notes.length > 0 ? (
-          <ul className="clean-list">
-            {profile.uncertainty_notes.map((note, idx) => (
-              <li key={idx}>{note}</li>
-            ))}
-          </ul>
-        ) : null}
+          <div className="dashboard-meta">
+            <span className="badge" style={{ marginLeft: 0, textTransform: "capitalize" }}>
+              {profile.estimated_skin_type} Skin
+            </span>
+            <span>Analyzed on {todayLabel}</span>
+          </div>
+        </div>
+        <button className="button button-secondary" type="button" onClick={onRestart}>
+          New Analysis
+        </button>
       </div>
 
-      {/* B. Image Analysis */}
-      <div className="result-card">
-        <span className="result-kicker">B. PYTORCH IMAGE ANALYSIS (EXPERIMENTAL)</span>
-        {imageAnalysis && imageAnalysis.analysis_available ? (
-          <>
-            <strong className="result-title">
-              {GRADE_LABELS[imageAnalysis.predicted_grade] ||
-                `Grade ${imageAnalysis.predicted_grade}`}
-            </strong>
-            <p>{imageAnalysis.analysis_explanation}</p>
-            {imageAnalysis.class_probabilities ? (
-              <p>
-                <strong>Model outputs:</strong>{" "}
-                {Object.entries(imageAnalysis.class_probabilities)
-                  .map(([k, v]) => `${k}: ${(v * 100).toFixed(1)}%`)
-                  .join(" · ")}
-              </p>
+      {/* 2. Top Grid: Skin Profile + AI Skin Analysis */}
+      <div className="dashboard-grid">
+        <div className="dash-card dash-card-soft">
+          <span className="result-kicker">SKIN PROFILE (QUESTIONNAIRE)</span>
+          <strong className="result-title">{profile.estimated_skin_type}</strong>
+          <p style={{ fontSize: "13px", marginBottom: "8px" }}>{profile.explanation}</p>
+          <div className="profile-pills">
+            <span className="profile-pill">Sensitivity: {profile.sensitivity.level}</span>
+            {profile.budget_inr ? (
+              <span className="profile-pill">Budget: ≤₹{profile.budget_inr}</span>
+            ) : (
+              <span className="profile-pill">Budget: Any</span>
+            )}
+            {profile.primary_concerns.length > 0 ? (
+              <span className="profile-pill">
+                Concerns: {profile.primary_concerns.join(", ")}
+              </span>
             ) : null}
-            <p className="privacy-note">
-              Experimental AI-assisted visual estimate only—not a medical diagnosis or
-              clinical certainty.
-            </p>
-          </>
-        ) : (
-          <>
-            <strong className="result-title">Model analysis unavailable</strong>
-            <p>
-              {(imageAnalysis && imageAnalysis.analysis_explanation) ||
-                "PyTorch model checkpoint is not configured. Routine and product matching still used your questionnaire responses."}
-            </p>
-          </>
-        )}
+          </div>
+          {profile.uncertainty_notes.length > 0 ? (
+            <ul className="clean-list" style={{ marginTop: "10px" }}>
+              {profile.uncertainty_notes.map((note, idx) => (
+                <li key={idx}>{note}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <div className="dash-card">
+          <span className="result-kicker">AI SKIN ANALYSIS</span>
+          {imageAnalysis && imageAnalysis.analysis_available ? (
+            <>
+              <strong className="result-title">
+                {GRADE_LABELS[imageAnalysis.predicted_grade] ||
+                  `Grade ${imageAnalysis.predicted_grade}`}
+              </strong>
+              {imageAnalysis.class_probabilities ? (
+                <div className="prob-list">
+                  {Object.entries(imageAnalysis.class_probabilities).map(([key, val]) => {
+                    const pct = (val * 100).toFixed(1);
+                    const label = key.replace("grade_", "Grade ");
+                    return (
+                      <div key={key} className="prob-row">
+                        <span>{label}</span>
+                        <div className="prob-track" aria-hidden="true">
+                          <div className="prob-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span>{pct}%</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+              <p className="privacy-note">
+                Experimental research estimate only. Not a medical diagnosis. Model
+                probabilities are uncalibrated and may be unreliable outside the training data.
+              </p>
+            </>
+          ) : (
+            <>
+              <strong className="result-title">Model analysis unavailable</strong>
+              <p style={{ fontSize: "13px" }}>
+                {(imageAnalysis && imageAnalysis.analysis_explanation) ||
+                  "PyTorch model checkpoint is not configured. Routine and product matching used your questionnaire responses."}
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* C. Personalized Routine */}
-      <div className="result-card">
-        <span className="result-kicker">C. PERSONALIZED SKINCARE ROUTINE</span>
-        <p className="sub-label">Morning Routine</p>
-        <ul className="clean-list">
-          {routine.morning_routine.map((step, idx) => (
-            <li key={idx}>
-              <strong>{step.step}:</strong> {step.guidance} ({step.reason})
-            </li>
-          ))}
-        </ul>
+      {/* 3. Morning & Evening Routine Cards */}
+      <div className="dashboard-grid">
+        <RoutineCard title="MORNING ROUTINE" steps={routine.morning_routine} />
+        <RoutineCard title="EVENING ROUTINE" steps={routine.evening_routine} />
+      </div>
 
-        <p className="sub-label">Evening Routine</p>
-        <ul className="clean-list">
-          {routine.evening_routine.map((step, idx) => (
-            <li key={idx}>
-              <strong>{step.step}:</strong> {step.guidance} ({step.reason})
-            </li>
+      {/* 4. Suggested Ingredients */}
+      <div className="section-block">
+        <span className="result-kicker">SUGGESTED INGREDIENTS</span>
+        <div className="ingredient-grid">
+          {routine.suggested_ingredients.map((item) => (
+            <IngredientCard key={item.key} item={item} />
           ))}
-        </ul>
-
-        <p className="sub-label">Suggested Ingredients</p>
-        {routine.suggested_ingredients.map((item) => (
-          <IngredientCard key={item.key} item={item} />
-        ))}
+        </div>
 
         {routine.cautious_ingredients.length > 0 ? (
-          <>
-            <p className="sub-label">Approach Cautiously / Excluded</p>
-            {routine.cautious_ingredients.map((item) => (
-              <IngredientCard key={item.key} item={item} isCaution />
-            ))}
-          </>
+          <div style={{ marginTop: "14px" }}>
+            <span className="result-kicker">APPROACH CAUTIOUSLY / EXCLUDED</span>
+            <div className="ingredient-grid">
+              {routine.cautious_ingredients.map((item) => (
+                <IngredientCard key={item.key} item={item} isCaution />
+              ))}
+            </div>
+          </div>
         ) : null}
       </div>
 
-      {/* D. Product Recommendations */}
-      <div className="result-card">
-        <span className="result-kicker">D. INDIAN PRODUCT RECOMMENDATIONS (DATABASE)</span>
-        <p>
+      {/* 5. Indian Product Recommendations (Category Carousels) */}
+      <div className="section-block">
+        <span className="result-kicker">INDIAN PRODUCT RECOMMENDATIONS (DATABASE)</span>
+        <p style={{ fontSize: "13px", color: "var(--muted)", marginBottom: "10px" }}>
           {products.empty_reason
             ? products.empty_reason
             : `Matched from ${products.catalogue_count} curated Indian products${
@@ -119,10 +182,14 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
         </p>
 
         {products.categories.map((group) => (
-          <div key={group.category}>
+          <div key={group.category} style={{ marginBottom: "14px" }}>
             <p className="sub-label">{group.category}</p>
             {group.products.length > 0 ? (
-              group.products.map((prod) => <ProductCard key={prod.id} product={prod} />)
+              <div className="product-carousel">
+                {group.products.map((prod) => (
+                  <ProductCard key={prod.id} product={prod} />
+                ))}
+              </div>
             ) : (
               <p className="privacy-note">
                 {group.empty_message || "No matching products found in this category."}
@@ -133,7 +200,11 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
         <Disclaimer text={products.disclaimer} />
       </div>
 
-      <Disclaimer text={routine.disclaimer} />
+      {/* 6. Safety & Disclaimer */}
+      <div className="dash-card dash-card-soft">
+        <span className="result-kicker">TRANSPARENCY &amp; SAFETY</span>
+        <Disclaimer text={routine.disclaimer} />
+      </div>
 
       <div className="nav-row">
         <button
