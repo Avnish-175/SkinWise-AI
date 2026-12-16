@@ -86,9 +86,7 @@ def generate_routine(payload: RoutineRequest) -> RoutineResponse:
 
     if is_sensitive:
         # Sensitive skin: keep routine minimal; place stronger actives in cautious list
-        cautious_keys.extend(["salicylic_acid", "benzoyl_peroxide", "retinoids"])
-        if acne_grade is not None and acne_grade >= 2:
-            suggested_keys.append("azelaic_acid")
+        cautious_keys.extend(["salicylic_acid", "azelaic_acid", "benzoyl_peroxide", "retinoids"])
     else:
         if skin_type in (SkinType.OILY, SkinType.COMBINATION) or (
             acne_grade is not None and acne_grade >= 1
@@ -97,10 +95,11 @@ def generate_routine(payload: RoutineRequest) -> RoutineResponse:
             evening_steps.insert(
                 1,
                 RoutineStepSchema(
-                    step="Optional Targeted Step (2–3 evenings/week)",
+                    step="Optional Salicylic Acid Step (start 1–2 evenings/week)",
                     guidance=(
-                        "Consider a single gentle leave-on or wash-off BHA/azelaic step. "
-                        "Avoid layering multiple strong actives."
+                        "If appropriate for your skin and tolerated, consider one low-strength "
+                        "salicylic-acid product for clogged pores. Stop if irritation occurs; "
+                        "do not combine it with another strong active in the same routine."
                     ),
                 ),
             )
