@@ -4,8 +4,37 @@ __pycache__/
 .venv/
 venv/
 
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
 # ML datasets & artifacts (never commit facial images or large checkpoints)
 ml/artifacts/
 ml/datasets/raw/
 ml/datasets/*.csv
+
+# Downloaded and extracted ACNE04 data
+ml/datasets/acne04/raw/
+ml/datasets/acne04/images/
+ml/datasets/acne04/annotations/
+ml/datasets/acne04/metadata/
+ml/datasets/acne04/processed/
+ml/datasets/acne04/Classification/
+ml/datasets/acne04/Detection/
+
+# Downloaded and extracted SCIN data
+ml/datasets/scin/raw/
+ml/datasets/scin/images/
+ml/datasets/scin/annotations/
+ml/datasets/scin/metadata/
+ml/datasets/scin/processed/
+
+# Model weights and generated training outputs
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Keep Python source files in the dataset package trackable
 !ml/datasets/*.py
