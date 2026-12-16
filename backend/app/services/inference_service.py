@@ -88,25 +88,38 @@ def predict_acne_severity(image_bytes: bytes) -> InferenceOutcome:
             explanation=error_msg or "CNN analysis is currently unavailable.",
         )
 
-    with Image.open(io.BytesIO(image_bytes)) as img:
-        rgb_img = img.convert("RGB")
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as img:
+            rgb_img = img.convert("RGB")
 
-    transform = get_eval_transforms(image_size=224)
-    tensor = transform(rgb_img).unsqueeze(0).to(device)
+        transform = get_eval_transforms(image_size=224)
+        tensor = transform(rgb_img).unsqueeze(0).to(device)
 
-    with torch.no_grad():
-        logits = model(tensor)
-        probs = torch.softmax(logits, dim=1).squeeze(0).cpu().tolist()
+        with torch.inference_mode():
+            logits = model(tensor)
+            probs = torch.softmax(logits, dim=1).squeeze(0).cpu().tolist()
 
-    predicted_grade = int(max(range(len(probs)), key=lambda idx: probs[idx]))
-    prob_map = {f"grade_{i}": round(float(p), 4) for i, p in enumerate(probs)}
+        if len(probs) != 4 or not all(torch.isfinite(torch.tensor(probs))):
+            raise ValueError("Unexpected model output.")
 
-    return InferenceOutcome(
-        available=True,
-        predicted_grade=predicted_grade,
-        class_probabilities=prob_map,
-        explanation=(
-            f"Experimental research-prototype visual estimate: dataset grade {predicted_grade} (0–3). "
-            "Model probabilities are uncalibrated outputs and may be unreliable outside the training data."
-        ),
-    )
+        predicted_grade = int(max(range(len(probs)), key=lambda idx: probs[idx]))
+        prob_map = {f"grade_{i}": round(float(p), 4) for i, p in enumerate(probs)}
+
+        return InferenceOutcome(
+            available=True,
+            predicted_grade=predicted_grade,
+            class_probabilities=prob_map,
+            explanation=(
+                f"Experimental research-prototype visual estimate: dataset grade {predicted_grade} (0–3). "
+                "Model probabilities are uncalibrated outputs and may be unreliable outside the training data."
+            ),
+        )
+    except Exception:
+        # Keep an inference/runtime failure from breaking the questionnaire,
+        # routine, or product-discovery journey. Do not expose internal details.
+        return InferenceOutcome(
+            available=False,
+            predicted_grade=None,
+            class_probabilities=None,
+            explanation="CNN analysis is unavailable because inference could not be completed.",
+        )
