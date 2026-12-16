@@ -47,6 +47,13 @@ def run_epoch(
 ) -> tuple[float, float]:
     is_train = optimizer is not None
     model.train(is_train)
+    if is_train:
+        # Keep BatchNorm running statistics fixed for fully frozen transfer-learning blocks.
+        for module in model.modules():
+            if isinstance(module, nn.modules.batchnorm._BatchNorm) and not any(
+                parameter.requires_grad for parameter in module.parameters()
+            ):
+                module.eval()
 
     total_loss = 0.0
     all_preds: list[int] = []
