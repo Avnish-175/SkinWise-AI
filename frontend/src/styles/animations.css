@@ -239,3 +239,49 @@
     animation: none !important;
   }
 }
+
+
+/* Phase 23: keep questionnaire content visually centered at every width */
+.question-split {
+  width: 100%;
+  align-items: center;
+}
+
+.question-split > div {
+  min-width: 0;
+  text-align: center;
+}
+
+.question-split .question-prompt,
+.question-split .question-helper {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 620px;
+}
+
+.question-split .nav-row {
+  justify-content: center;
+}
+
+.question-split .option-card {
+  text-align: center;
+}
+
+.question-split .option-card > span:first-child {
+  flex: 1;
+}
+
+@media (max-width: 819px) {
+  .question-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (min-width: 820px) {
+  .question-split > div:first-child {
+    position: sticky;
+    top: 24px;
+    padding: 18px;
+  }
+}
