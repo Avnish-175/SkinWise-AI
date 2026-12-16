@@ -47,6 +47,7 @@ Phase 1 establishes the project skeleton and completes the dataset feasibility a
 - [Initial ML Scope & Feasibility](docs/ML_SCOPE.md)
 - [Model Strategy & Training Plan](docs/MODEL_PLAN.md)
 - [Privacy & Responsible AI Policy](docs/PRIVACY_AND_RESPONSIBLE_AI.md)
+- [Phase 2: Image Quality Pipeline & FastAPI Foundation](docs/PHASE2_API_AND_PIPELINE.md)
 
 ---
 

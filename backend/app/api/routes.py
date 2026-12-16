@@ -1,0 +1,42 @@
+"""API route definitions for SkinWise AI Phase 2."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, File, UploadFile
+
+from backend.app.schemas.image import ImageQualityResponse
+from backend.app.schemas.questionnaire import SkinProfileRequest, SkinProfileResponse
+from backend.app.services.image_service import evaluate_uploaded_image
+from backend.app.services.questionnaire_service import classify_skin_profile
+
+router = APIRouter()
+
+
+@router.get("/health", tags=["system"])
+async def health_check() -> dict[str, str]:
+    """Basic service health check."""
+    return {"status": "ok", "service": "SkinWise AI"}
+
+
+@router.post(
+    "/api/v1/image/quality",
+    response_model=ImageQualityResponse,
+    tags=["image"],
+)
+async def check_image_quality(
+    file: UploadFile = File(..., description="Facial photo (JPEG, PNG, or WEBP, max 10 MB)."),
+) -> ImageQualityResponse:
+    """Assess uploaded photo quality in memory without storing the image."""
+    return await evaluate_uploaded_image(file)
+
+
+@router.post(
+    "/api/v1/questionnaire/skin-profile",
+    response_model=SkinProfileResponse,
+    tags=["questionnaire"],
+)
+async def estimate_skin_profile(
+    payload: SkinProfileRequest,
+) -> SkinProfileResponse:
+    """Estimate skin type and sensitivity from questionnaire responses."""
+    return classify_skin_profile(payload)
