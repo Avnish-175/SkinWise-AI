@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ML datasets & artifacts (never commit facial images or large checkpoints)
+ml/artifacts/
+ml/datasets/raw/
+ml/datasets/*.csv
+!ml/datasets/*.py
