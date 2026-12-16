@@ -10,6 +10,7 @@
   const uploadZone = document.getElementById("upload-zone");
   let selectedFile = null;
   let previewUrl = null;
+  let latestAcneGrade = null;
 
   function showQuality(state, title, detail) {
     qualityResult.dataset.state = state;
@@ -26,6 +27,7 @@
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
     selectedFile = null;
+    latestAcneGrade = null;
     photoInput.value = "";
     preview.removeAttribute("src");
     previewWrap.hidden = true;
@@ -91,6 +93,7 @@
       const heading = document.createElement("strong");
       const message = document.createElement("span");
       if (data.analysis_available) {
+        latestAcneGrade = data.predicted_grade;
         analysisResult.dataset.state = "success";
         heading.textContent = `Experimental visual estimate: Dataset grade ${data.predicted_grade} (0–3)`;
         const probs = Object.entries(data.class_probabilities || {})
@@ -147,6 +150,47 @@
         list.append(item);
       });
       document.getElementById("profile-result").hidden = false;
+
+      const routineRes = await fetch(API_BASE + "/api/v1/recommendations/routine", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          skin_type: data.estimated_skin_type,
+          is_sensitive: data.sensitivity.is_sensitive,
+          sensitivity_level: data.sensitivity.level,
+          product_sensitivities: data.sensitivity.reported_product_sensitivities,
+          acne_grade: latestAcneGrade
+        })
+      });
+      if (routineRes.ok) {
+        const routine = await routineRes.json();
+        const renderSteps = (id, steps) => {
+          const el = document.getElementById(id);
+          el.replaceChildren();
+          steps.forEach(s => {
+            const li = document.createElement("li");
+            li.textContent = `${s.step}: ${s.guidance}`;
+            el.appendChild(li);
+          });
+        };
+        const renderIngredients = (id, items) => {
+          const el = document.getElementById(id);
+          el.replaceChildren();
+          items.forEach(item => {
+            const li = document.createElement("li");
+            const caution = item.extra_caution ? ` Note: ${item.extra_caution}` : "";
+            li.textContent = `${item.name} — ${item.purpose} (${item.irritation_notes})${caution}`;
+            el.appendChild(li);
+          });
+        };
+        renderSteps("morning-routine-list", routine.morning_routine);
+        renderSteps("evening-routine-list", routine.evening_routine);
+        renderIngredients("suggested-ingredients-list", routine.suggested_ingredients);
+        renderIngredients("cautious-ingredients-list", routine.cautious_ingredients);
+        document.getElementById("routine-disclaimer").textContent = routine.disclaimer;
+        document.getElementById("routine-result").hidden = false;
+      }
+
       document.getElementById("profile-result").scrollIntoView({behavior: "smooth", block: "start"});
     } catch (error) {
       window.alert(error.message || "Unable to build your profile. Please try again.");

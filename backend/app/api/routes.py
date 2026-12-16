@@ -6,11 +6,13 @@ from fastapi import APIRouter, File, UploadFile
 
 from backend.app.schemas.image import ImageAnalyzeResponse, ImageQualityResponse
 from backend.app.schemas.questionnaire import SkinProfileRequest, SkinProfileResponse
+from backend.app.schemas.routine import RoutineRequest, RoutineResponse
 from backend.app.services.image_service import (
     analyze_uploaded_image,
     evaluate_uploaded_image,
 )
 from backend.app.services.questionnaire_service import classify_skin_profile
+from backend.app.services.routine_service import generate_routine
 
 router = APIRouter()
 
@@ -55,3 +57,15 @@ async def estimate_skin_profile(
 ) -> SkinProfileResponse:
     """Estimate skin type and sensitivity from questionnaire responses."""
     return classify_skin_profile(payload)
+
+
+@router.post(
+    "/api/v1/recommendations/routine",
+    response_model=RoutineResponse,
+    tags=["recommendations"],
+)
+async def recommend_routine(
+    payload: RoutineRequest,
+) -> RoutineResponse:
+    """Generate a personalized AM/PM skincare routine and ingredient guidance."""
+    return generate_routine(payload)
