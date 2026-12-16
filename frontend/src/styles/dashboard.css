@@ -665,3 +665,147 @@
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   }
 }
+
+.sticky-nav {
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 10px;
+  margin-bottom: 18px;
+  background: rgba(250, 248, 243, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+}
+
+.sticky-nav a {
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #303a34;
+  padding: 5px 12px;
+  border-radius: 99px;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sticky-nav a:hover {
+  background: #e7efe7;
+  color: #294b3c;
+}
+
+.ai-top-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0 12px;
+}
+
+.circular-gauge {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  display: grid;
+  place-items: center;
+}
+
+.circular-gauge svg {
+  transform: rotate(-90deg);
+}
+
+.circular-gauge-label {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 700;
+  color: #303a34;
+}
+
+.product-grid-responsive {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 540px) {
+  .product-grid-responsive {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .product-grid-responsive {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .product-grid-responsive {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.product-grid-responsive .item-card {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  border-radius: 14px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.product-grid-responsive .item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(48, 58, 52, 0.08);
+}
+
+.product-image-box {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #faf8f3;
+  border: 1px solid #eceae0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #789b83;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.product-image-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ingredient-card-recommended {
+  background: #e7efe7;
+  border-color: #cde0ce;
+}
+
+.ingredient-card-caution {
+  background: #fdf3dc;
+  border-color: #ecd9ab;
+}
+
+.ingredient-card-avoid {
+  background: #fbefeb;
+  border-color: #e8c7be;
+}
+
+.step-freq-pill {
+  font-size: 10px;
+  font-weight: 600;
+  color: #7b857d;
+  background: #faf8f3;
+  padding: 2px 8px;
+  border-radius: 99px;
+  margin-left: 6px;
+}

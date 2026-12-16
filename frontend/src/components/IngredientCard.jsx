@@ -7,17 +7,25 @@ function getIngredientIcon(key) {
   return <MoleculeIcon size={18} />;
 }
 
-export default function IngredientCard({ item, isCaution = false }) {
+export default function IngredientCard({ item, tier = "recommended" }) {
   const [expanded, setExpanded] = useState(false);
 
+  const tierClass =
+    tier === "avoid"
+      ? "ingredient-card-avoid"
+      : tier === "caution"
+      ? "ingredient-card-caution"
+      : "ingredient-card-recommended";
+
   return (
-    <div className={`ingredient-card-pastel ${isCaution ? "ingredient-card-caution" : ""}`}>
+    <div className={`ingredient-card-pastel ${tierClass}`}>
       <div className="ingredient-head">
         <span className="stat-icon">{getIngredientIcon(item.key)}</span>
         <div>
           <strong>{item.name}</strong>
           {item.patch_test_recommended ? <span className="badge">Patch test</span> : null}
-          {isCaution ? <span className="badge badge-warn">Caution</span> : null}
+          {tier === "caution" ? <span className="badge badge-warn">Caution</span> : null}
+          {tier === "avoid" ? <span className="badge badge-warn">Avoid</span> : null}
         </div>
       </div>
 
@@ -29,14 +37,14 @@ export default function IngredientCard({ item, isCaution = false }) {
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
-        {expanded ? "Hide details" : "Show details"}
+        {expanded ? "Show less" : "Learn more"}
       </button>
 
       {expanded ? (
         <div className="details-drawer">
           <p>{item.recommendation_reason}</p>
           <p>
-            <strong>Irritation notes:</strong> {item.irritation_notes}
+            <strong>Usage &amp; irritation notes:</strong> {item.irritation_notes}
           </p>
           {item.extra_caution ? (
             <p>
