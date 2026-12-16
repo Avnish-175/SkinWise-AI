@@ -242,7 +242,7 @@
             if (group.products.length > 0) {
               group.products.forEach(p => {
                 const li = document.createElement("li");
-                const priceText = p.price_verified && p.price_inr !== null ? `₹${p.price_inr}` : "Price unverified";
+                const priceText = p.price_verified && p.price_inr !== null ? `Search-listed ₹${p.price_inr} (verify at retailer)` : "Price unverified";
                 const link = document.createElement("a");
                 link.href = p.product_url;
                 link.target = "_blank";
