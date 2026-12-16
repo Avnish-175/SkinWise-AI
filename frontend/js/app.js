@@ -11,6 +11,7 @@
   let selectedFile = null;
   let previewUrl = null;
   let latestAcneGrade = null;
+  let photoRequestId = 0;
 
   function showQuality(state, title, detail) {
     qualityResult.dataset.state = state;
@@ -28,6 +29,7 @@
     previewUrl = null;
     selectedFile = null;
     latestAcneGrade = null;
+    photoRequestId += 1;
     photoInput.value = "";
     preview.removeAttribute("src");
     previewWrap.hidden = true;
@@ -52,6 +54,7 @@
     }
     selectedFile = file;
     latestAcneGrade = null;
+    photoRequestId += 1;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
     preview.src = previewUrl;
@@ -68,17 +71,20 @@
   checkButton.addEventListener("click", async () => {
     if (!selectedFile) return;
     checkButton.disabled = true;
+    const requestId = ++photoRequestId;
+    const fileBeingChecked = selectedFile;
     checkButton.textContent = "Checking photo…";
     qualityResult.hidden = true;
     analysisResult.hidden = true;
     const formData = new FormData();
-    formData.append("file", selectedFile);
+    formData.append("file", fileBeingChecked);
     try {
       const response = await fetch(API_BASE + "/api/v1/image/analyze", {
         method: "POST",
         body: formData
       });
       const data = await response.json();
+      if (requestId !== photoRequestId || selectedFile !== fileBeingChecked) return;
       if (!response.ok) throw new Error(data.detail || "The photo could not be checked.");
       const quality = data.quality;
       const labels = {
@@ -110,10 +116,14 @@
       analysisResult.append(heading, message);
       analysisResult.hidden = false;
     } catch (error) {
-      showQuality("error", "Couldn't reach SkinWise AI", error.message || "Check that the API is running and try again.");
+      if (requestId === photoRequestId) {
+        showQuality("error", "Couldn't reach SkinWise AI", error.message || "Check that the API is running and try again.");
+      }
     } finally {
-      checkButton.disabled = !selectedFile;
-      checkButton.textContent = "Check photo & visual estimate ↗";
+      if (requestId === photoRequestId) {
+        checkButton.disabled = !selectedFile;
+        checkButton.textContent = "Check photo & visual estimate ↗";
+      }
     }
   });
 
