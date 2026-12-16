@@ -102,7 +102,13 @@
       if (data.analysis_available) {
         latestAcneGrade = data.predicted_grade;
         analysisResult.dataset.state = "success";
-        heading.textContent = `Experimental visual estimate: Dataset grade ${data.predicted_grade} (0–3)`;
+        const gradeLabels = {
+          0: "Group 0 (minimal visible spots)",
+          1: "Group 1 (mild visible spots)",
+          2: "Group 2 (moderate visible spots)",
+          3: "Group 3 (more pronounced visible spots)"
+        };
+        heading.textContent = `Experimental visual estimate: ${gradeLabels[data.predicted_grade] || `Grade ${data.predicted_grade}`}`;
         const probs = Object.entries(data.class_probabilities || {})
           .map(([k, v]) => `${k}: ${(v * 100).toFixed(1)}%`)
           .join(" · ");
