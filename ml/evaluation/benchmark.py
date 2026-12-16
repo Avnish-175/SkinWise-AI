@@ -7,6 +7,7 @@ split consistency, warms up before timing, and saves JSON + PNG reports.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -25,27 +26,44 @@ from ml.models.mobilenet import build_mobilenet_v3_small
 from ml.training.metrics import compute_classification_metrics
 
 
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _validate_same_splits(custom_cfg_path: Path, mobilenet_cfg_path: Path, test_manifest: Path) -> None:
-    """Ensure both checkpoints were trained on the same dataset/split configuration."""
+    """Require matching train/validation/test manifests for both model runs."""
     if not test_manifest.is_file():
         raise FileNotFoundError(f"Test manifest not found: {test_manifest}")
+    if not custom_cfg_path.is_file() or not mobilenet_cfg_path.is_file():
+        raise FileNotFoundError("Both model config.json files are required to verify split provenance.")
 
-    if custom_cfg_path.is_file() and mobilenet_cfg_path.is_file():
-        with custom_cfg_path.open("r", encoding="utf-8") as f:
-            c_cfg = json.load(f)
-        with mobilenet_cfg_path.open("r", encoding="utf-8") as f:
-            m_cfg = json.load(f)
+    with custom_cfg_path.open("r", encoding="utf-8") as file:
+        custom_cfg = json.load(file)
+    with mobilenet_cfg_path.open("r", encoding="utf-8") as file:
+        mobilenet_cfg = json.load(file)
 
-        if c_cfg.get("seed") != m_cfg.get("seed"):
-            raise ValueError(
-                f"Split seed mismatch: CustomAcneCNN ({c_cfg.get('seed')}) vs "
-                f"MobileNetV3-Small ({m_cfg.get('seed')}). Refusing unfair comparison."
-            )
-        if m_cfg.get("splits_dir") and Path(m_cfg["splits_dir"]).resolve() != test_manifest.parent.resolve():
-            raise ValueError(
-                "MobileNetV3-Small splits_dir does not match the provided test manifest directory."
-            )
+    if custom_cfg.get("seed") != mobilenet_cfg.get("seed"):
+        raise ValueError(
+            f"Split seed mismatch: CustomAcneCNN ({custom_cfg.get('seed')}) vs "
+            f"MobileNetV3-Small ({mobilenet_cfg.get('seed')})."
+        )
 
+    custom_splits = Path(custom_cfg["artifacts_dir"]) / "splits"
+    mobilenet_splits = Path(mobilenet_cfg["splits_dir"])
+    for split_name in ("train.csv", "val.csv", "test.csv"):
+        custom_split = custom_splits / split_name
+        mobilenet_split = mobilenet_splits / split_name
+        if not custom_split.is_file() or not mobilenet_split.is_file():
+            raise FileNotFoundError(f"Cannot verify {split_name}: expected split file is missing.")
+        if _file_sha256(custom_split) != _file_sha256(mobilenet_split):
+            raise ValueError(f"Split mismatch for {split_name}: models do not share identical manifest contents.")
+
+    if _file_sha256(test_manifest) != _file_sha256(custom_splits / "test.csv"):
+        raise ValueError("The supplied test manifest does not match the CustomAcneCNN held-out test split.")
 
 def _benchmark_single_model(
     name: str,
