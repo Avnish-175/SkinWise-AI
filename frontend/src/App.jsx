@@ -11,6 +11,8 @@ export default function App() {
   const {
     step,
     setStep,
+    questionStep,
+    setQuestionStep,
     selectedFile,
     previewUrl,
     isValidatingPhoto,
@@ -70,9 +72,11 @@ export default function App() {
 
         {step === 2 ? (
           <QuestionnaireStep
+            questionStep={questionStep}
+            setQuestionStep={setQuestionStep}
             formState={formState}
             setFormState={setFormState}
-            onBack={() => setStep(1)}
+            onBackToPhoto={() => setStep(1)}
             onSubmit={runAnalysisPipeline}
           />
         ) : null}

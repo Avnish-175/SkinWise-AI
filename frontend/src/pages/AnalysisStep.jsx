@@ -1,14 +1,33 @@
+import { useEffect, useState } from "react";
 import ErrorState from "../components/ErrorState";
-import LoadingState from "../components/LoadingState";
+
+const LOADING_MESSAGES = [
+  "Understanding your skin profile...",
+  "Personalizing your skincare routine...",
+  "Finding suitable products...",
+];
 
 export default function AnalysisStep({ isAnalyzing, error, onBack, onRetry }) {
+  const [msgIndex, setMsgIndex] = useState(0);
+
+  useEffect(() => {
+    if (!isAnalyzing) return undefined;
+    const timer = setInterval(() => {
+      setMsgIndex((prev) => (prev + 1) % LOADING_MESSAGES.length);
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [isAnalyzing]);
+
   return (
-    <section className="panel" aria-label="Step 3: Analysis">
+    <section className="panel anim-enter" aria-label="Step 3: Analysis">
       {isAnalyzing ? (
-        <LoadingState
-          title="Running local analysis…"
-          message="Running PyTorch image analysis, questionnaire profiling, dynamic routine scoring, and Indian product matching."
-        />
+        <div className="welcome-card" role="status" aria-live="polite">
+          <div className="pulse-orb" aria-hidden="true">✦</div>
+          <h3 className="question-prompt">{LOADING_MESSAGES[msgIndex]}</h3>
+          <p className="question-helper">
+            Running local PyTorch visual analysis and database-backed personalization.
+          </p>
+        </div>
       ) : null}
 
       <ErrorState title="Analysis could not complete" message={error} />

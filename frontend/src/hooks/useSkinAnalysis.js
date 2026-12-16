@@ -9,21 +9,34 @@ import {
 import { parseCommaList, validateImageFileClient } from "../utils/validators";
 
 const INITIAL_FORM = {
-  self_reported_skin_type: "combination",
-  oiliness: "moderate",
-  dryness_or_tightness: "low",
-  irritation_or_sensitivity: "low",
-  oily_areas: "t_zone",
-  current_routine: "basic",
-  current_products_text: "",
+  skin_type_choice: "",
   primary_concerns: [],
+  sensitivity_choice: "",
+  behaviour_choice: "",
+  current_routine: "",
+  current_products_text: "",
   product_sensitivities_text: "",
-  budget_inr: "1000",
-  fragrance_free_preferred: false,
+  budget_choice: "",
+  fragrance_choice: "",
+};
+
+const BEHAVIOUR_MAP = {
+  shiny_all_over: { oiliness: "high", dryness_or_tightness: "low", oily_areas: "all_over" },
+  oily_t_zone: { oiliness: "moderate", dryness_or_tightness: "moderate", oily_areas: "t_zone" },
+  tight_dry: { oiliness: "low", dryness_or_tightness: "high", oily_areas: "none" },
+  balanced: { oiliness: "low", dryness_or_tightness: "low", oily_areas: "none" },
+};
+
+const SENSITIVITY_MAP = {
+  yes: "high",
+  sometimes: "moderate",
+  no: "low",
+  not_sure: "moderate",
 };
 
 export function useSkinAnalysis() {
   const [step, setStep] = useState(1);
+  const [questionStep, setQuestionStep] = useState(0);
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -88,21 +101,31 @@ export function useSkinAnalysis() {
     setIsAnalyzing(true);
     setAnalysisError(null);
 
+    const behaviour = BEHAVIOUR_MAP[formState.behaviour_choice] || BEHAVIOUR_MAP.balanced;
+    const skinTypeVal =
+      formState.skin_type_choice && formState.skin_type_choice !== "not_sure"
+        ? formState.skin_type_choice
+        : null;
+    const budgetVal =
+      formState.budget_choice && formState.budget_choice !== "none"
+        ? Number(formState.budget_choice)
+        : null;
+
     const questionnairePayload = {
-      self_reported_skin_type: formState.self_reported_skin_type,
-      oiliness: formState.oiliness,
-      dryness_or_tightness: formState.dryness_or_tightness,
-      irritation_or_sensitivity: formState.irritation_or_sensitivity,
-      oily_areas: formState.oily_areas,
-      current_routine: formState.current_routine,
+      self_reported_skin_type: skinTypeVal,
+      oiliness: behaviour.oiliness,
+      dryness_or_tightness: behaviour.dryness_or_tightness,
+      irritation_or_sensitivity: SENSITIVITY_MAP[formState.sensitivity_choice] || "low",
+      oily_areas: behaviour.oily_areas,
+      current_routine: formState.current_routine || "basic",
       current_products:
         formState.current_routine === "none"
           ? []
           : parseCommaList(formState.current_products_text),
       primary_concerns: formState.primary_concerns,
       product_sensitivities: parseCommaList(formState.product_sensitivities_text),
-      budget_inr: formState.budget_inr ? Number(formState.budget_inr) : null,
-      fragrance_free_preferred: Boolean(formState.fragrance_free_preferred),
+      budget_inr: budgetVal,
+      fragrance_free_preferred: formState.fragrance_choice === "yes",
     };
 
     try {
@@ -152,6 +175,7 @@ export function useSkinAnalysis() {
   const resetAll = useCallback(() => {
     handleRemoveFile();
     setFormState(INITIAL_FORM);
+    setQuestionStep(0);
     setResults(null);
     setAnalysisError(null);
     setStep(1);
@@ -164,6 +188,8 @@ export function useSkinAnalysis() {
   return {
     step,
     setStep,
+    questionStep,
+    setQuestionStep,
     selectedFile,
     previewUrl,
     isValidatingPhoto,
