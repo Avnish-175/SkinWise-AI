@@ -10,7 +10,7 @@
 - **Supported Providers (via environment variables):**
   - `SERPAPI_API_KEY` → `SerpApiShoppingProvider` (Google Shopping India, `gl=in`)
   - `BRAVE_SEARCH_API_KEY` → `BraveSearchProvider` (Brave Search India, `country=IN`)
-- **Graceful Unavailable State:** When neither key is configured, `provider_available` is `false` and the API returns direct search links for **Nykaa**, **Purplle**, **Tira**, **Myntra**, and **Tata 1mg** without fabricating product cards.
+- **Graceful Unavailable State:** When neither key is configured, `provider_available` is `false` and the API returns direct search links for **Nykaa**, **Purplle**, **Tira**, **Myntra**, and **Tata 1mg** without fabricating product cards. Individual provider-query failures also fall back to retailer search links and are reflected in the provider message.
 
 ---
 
@@ -18,7 +18,7 @@
 
 - **Categories:** Always includes `Gentle cleansers`, `Moisturizers`, and `Sunscreens (SPF 30+)`; conditionally adds `Niacinamide products`, `Hyaluronic acid products`, `Ceramide products`, and `Salicylic acid products` based on Phase 7 `suggested_ingredients` and `product_sensitivities`.
 - **Trigger Filtering:** Excludes results whose title or snippet conflicts with user-reported `product_sensitivities`.
-- **Honest Verification:** Marks `ingredient_compatibility_verified: false` when full ingredient lists are unavailable from search snippets, and distinguishes `verified_available` vs. `unverified_availability` vs. `india_shipping_not_confirmed`.
+- **Honest Verification:** Marks `ingredient_compatibility_verified: false` when full ingredient lists are unavailable from search snippets. A Google Shopping price is displayed only as a search-listed price; it does not prove current stock or final checkout price. Search results remain `unverified_availability` unless a future retailer integration can independently verify stock. Product and image links from providers are restricted to absolute HTTP(S) URLs.
 
 ---
 
@@ -29,7 +29,14 @@ Accepts `skin_type`, `is_sensitive`, `sensitivity_level`, `product_sensitivities
 
 ---
 
-## 4. Manual Setup
+## 4. Runtime behavior and limitations
+
+- Search calls use Python `urllib` with bounded per-request timeouts. The FastAPI product endpoint is synchronous so FastAPI runs this blocking I/O in its worker threadpool rather than blocking the event loop.
+- The search provider can return general listings rather than canonical product pages; check the destination, seller, ingredients, current stock, and final checkout price before purchase.
+- Search-result prices are indicative listings, not checkout-verified prices. Current stock and India shipping are not independently confirmed by this integration.
+- Trigger filtering only checks available title/snippet text. It cannot detect a reported ingredient hidden in an unavailable full ingredient list; compatibility is therefore always marked unverified.
+
+## 5. Manual Setup
 
 ```powershell
 # Optional: configure one search provider
