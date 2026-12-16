@@ -12,6 +12,7 @@ A mobile-first skincare companion built with **Python**, **FastAPI**, **PyTorch*
 - **Phase 4 — Implemented:** custom PyTorch CNN training and evaluation pipeline.
 - **Phase 5 — Implemented:** MobileNetV3-Small transfer learning and held-out benchmark tooling. Runtime training/benchmark results depend on a permitted dataset and have not been asserted here.
 - **Phase 6 — Implemented:** FastAPI MobileNetV3-Small inference endpoint with optional local checkpoint, cached model loading, and frontend display. No trained checkpoint or validated prediction performance is bundled.
+- **Phase 7 — Implemented:** questionnaire-based AM/PM routine guidance and cosmetic ingredient cautions. This is deterministic general guidance, not medical advice.
 
 ## Project structure
 
@@ -51,6 +52,7 @@ For regression tests, install `requirements-dev.txt` and run pytest.
 - `POST /api/v1/image/quality` — JPEG, PNG, or WEBP photo quality check (10 MiB maximum).
 - `POST /api/v1/image/analyze` — quality check plus optional experimental MobileNetV3-Small estimate when `SKINWISE_ACNE_MODEL_PATH` points to a compatible local checkpoint.
 - `POST /api/v1/questionnaire/skin-profile` — broad questionnaire-derived skin type and sensitivity estimate.
+- `POST /api/v1/recommendations/routine` — deterministic AM/PM routine and ingredient guidance based on questionnaire answers.
 
 ## Responsible use
 
@@ -66,3 +68,4 @@ Photos are not intentionally persisted by application code. Multipart frameworks
 - [Phase 3 frontend and tests](docs/PHASE3_FRONTEND_AND_TESTS.md)
 - [Phase 5 MobileNet transfer learning](docs/PHASE5_MOBILENET_TRANSFER_LEARNING.md)
 - [Phase 6 FastAPI inference integration](docs/PHASE6_FASTAPI_MODEL_INTEGRATION.md)
+- [Phase 7 routine recommendation engine](docs/PHASE7_ROUTINE_RECOMMENDATION_ENGINE.md)
