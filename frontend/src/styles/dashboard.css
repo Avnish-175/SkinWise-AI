@@ -405,3 +405,263 @@
   text-decoration: line-through;
   color: #7b857d;
 }
+
+
+/* Phase 23: consistent alignment and fluid full-width sections */
+.results-dashboard {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  text-align: center;
+}
+
+.results-dashboard > * {
+  min-width: 0;
+}
+
+.dashboard-header {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.dashboard-heading {
+  width: 100%;
+}
+
+.dashboard-meta,
+.tab-row,
+.filter-row {
+  justify-content: center;
+}
+
+.dashboard-grid,
+.profile-visual-grid,
+.ingredient-grid,
+.product-carousel {
+  width: 100%;
+  min-width: 0;
+}
+
+.dashboard-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.dash-card,
+.ingredient-card-pastel,
+.profile-stat,
+.product-category-section,
+.product-carousel .item-card {
+  min-width: 0;
+}
+
+.dash-card,
+.ingredient-card-pastel {
+  text-align: center;
+}
+
+.profile-stat {
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.profile-notes {
+  text-align: left;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.analysis-caption,
+.product-summary {
+  max-width: 760px;
+  margin: 8px auto 14px;
+  color: #7b857d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.product-category-section {
+  margin: 18px 0 24px;
+  width: 100%;
+}
+
+.category-header {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px auto;
+  justify-content: center;
+}
+
+.product-carousel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 16px;
+  overflow: visible;
+  padding: 4px 0 12px;
+  align-items: stretch;
+}
+
+.product-carousel .item-card {
+  width: 100%;
+  max-width: none;
+  flex: initial;
+  text-align: center;
+  align-items: stretch;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+
+.product-carousel .item-card > div {
+  min-width: 0;
+}
+
+.product-placeholder {
+  width: 100%;
+}
+
+.product-carousel .card-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.product-carousel .details-drawer {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.category-empty-state {
+  width: min(100%, 620px);
+  margin: 12px auto 18px;
+  padding: 24px 20px;
+  border: 1px dashed #d3ddd2;
+  border-radius: 16px;
+  background: rgba(255,255,255,.68);
+  text-align: center;
+}
+
+.category-empty-state strong {
+  display: block;
+  color: #303a34;
+  margin: 6px 0;
+}
+
+.category-empty-state p {
+  max-width: 480px;
+  margin: 0 auto;
+  color: #7b857d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.empty-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e7efe7;
+  color: #3d6654;
+}
+
+.routine-panel,
+.safety-panel {
+  width: 100%;
+}
+
+.routine-panel {
+  text-align: center;
+}
+
+.routine-panel .timeline-list,
+.routine-panel .routine-step-btn,
+.routine-panel .routine-step-reason {
+  text-align: left;
+}
+
+.routine-panel .timeline-list {
+  width: min(100%, 900px);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.results-actions {
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .product-carousel {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .results-dashboard {
+    padding: 16px 12px;
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .dashboard-header .button {
+    width: 100%;
+  }
+
+  .profile-visual-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-row,
+  .tab-row {
+    gap: 8px;
+  }
+
+  .filter-btn,
+  .tab-btn {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .product-carousel {
+    grid-template-columns: 1fr;
+  }
+
+  .product-carousel .item-card {
+    padding: 16px;
+  }
+
+  .grade-scale {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prob-row {
+    grid-template-columns: 54px minmax(0, 1fr) 42px;
+  }
+
+  .routine-step-btn {
+    align-items: flex-start;
+  }
+
+  .step-left {
+    min-width: 0;
+  }
+
+  .routine-step-guide {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 901px) {
+  .product-carousel {
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  }
+}
