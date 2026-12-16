@@ -7,10 +7,10 @@ const STATUS_LABELS = {
 function formatMatchReason(reason = "") {
   return String(reason)
     .replace(/^Matched because /i, "Recommended because ")
-    .replace(/\\bit is targets\\b/gi, "it addresses")
-    .replace(/\\btargets ([^;,.]+)/gi, "addresses $1")
-    .replace(/;\\s*contains suggested /gi, "; includes ")
-    .replace(/\\bcontains suggested /gi, "includes ");
+    .replace(/it is targets/gi, "it addresses")
+    .replace(/targets ([^;,.]+)/gi, "addresses $1")
+    .replace(/;\s*contains suggested /gi, "; includes ")
+    .replace(/contains suggested /gi, "includes ");
 }
 
 export default function ProductCard({ product }) {
