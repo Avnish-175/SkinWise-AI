@@ -4,6 +4,15 @@ const STATUS_LABELS = {
   unverified: "Ingredients unverified",
 };
 
+function formatMatchReason(reason = "") {
+  return String(reason)
+    .replace(/^Matched because /i, "Recommended because ")
+    .replace(/\\bit is targets\\b/gi, "it addresses")
+    .replace(/\\btargets ([^;,.]+)/gi, "addresses $1")
+    .replace(/;\\s*contains suggested /gi, "; includes ")
+    .replace(/\\bcontains suggested /gi, "includes ");
+}
+
 export default function ProductCard({ product }) {
   const status = String(product.ingredient_verification_status || "unverified").toLowerCase();
   const isVerified = status === "verified";
@@ -40,7 +49,7 @@ export default function ProductCard({ product }) {
         ) : null}
         <details className="product-details">
           <summary>Why this matches</summary>
-          {product.why_it_matches ? <p>{product.why_it_matches}</p> : null}
+          {product.why_it_matches ? <p>{formatMatchReason(product.why_it_matches)}</p> : null}
           {product.compatibility_notes ? <p className="product-caution">{product.compatibility_notes}</p> : null}
           {product.price_note ? <p className="product-price-note">{product.price_note}</p> : null}
           {product.is_stale ? <p className="product-caution">This stored price may be outdated. Check the retailer before purchasing.</p> : null}
