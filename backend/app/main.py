@@ -2,34 +2,37 @@
 
 from __future__ import annotations
 
-import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.routes import router
+from backend.app.db.database import init_db
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    init_db()
+    yield
+
 
 app = FastAPI(
     title="SkinWise AI",
     description=(
-        "Personal Skin Insights Assistant. Provides temporary image-quality checks "
-        "and questionnaire-based skin profiling. Not a medical diagnostic system."
+        "Personal Skin Insights Assistant — Phase 17 Dynamic Personalization & "
+        "Database-First Indian Product Discovery. Not a medical diagnostic system."
     ),
-    version="0.3.0",
+    version="0.17.0",
+    lifespan=lifespan,
 )
 
-_default_origins = "http://localhost:5500,http://127.0.0.1:5500,http://localhost:8000,http://127.0.0.1:8000"
-_allowed_origins = [
-    origin.strip()
-    for origin in os.getenv("SKINWISE_CORS_ORIGINS", _default_origins).split(",")
-    if origin.strip()
-]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_allowed_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(router)

@@ -1,11 +1,15 @@
-"""API route definitions for SkinWise AI Phase 2."""
+"""API route definitions for SkinWise AI."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from sqlalchemy.orm import Session
 
+from backend.app.db.database import get_db
 from backend.app.schemas.image import ImageAnalyzeResponse, ImageQualityResponse
 from backend.app.schemas.product import (
+    ProductAdminCreate,
+    ProductAdminUpdate,
     ProductRecommendationRequest,
     ProductRecommendationResponse,
 )
@@ -15,7 +19,12 @@ from backend.app.services.image_service import (
     analyze_uploaded_image,
     evaluate_uploaded_image,
 )
-from backend.app.services.product_matching_service import recommend_products
+from backend.app.services.product_matching_service import (
+    create_product,
+    deactivate_product,
+    recommend_products,
+    update_product,
+)
 from backend.app.services.questionnaire_service import classify_skin_profile
 from backend.app.services.routine_service import generate_routine
 
@@ -69,11 +78,18 @@ async def estimate_skin_profile(
     response_model=RoutineResponse,
     tags=["recommendations"],
 )
-async def recommend_routine(
+def recommend_routine(
     payload: RoutineRequest,
+    db: Session = Depends(get_db),
 ) -> RoutineResponse:
-    """Generate a personalized AM/PM skincare routine and ingredient guidance."""
-    return generate_routine(payload)
+    """Generate a dynamic AM/PM skincare routine and ingredient guidance from DB knowledge."""
+    try:
+        return generate_routine(payload, db)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
 
 @router.post(
@@ -83,6 +99,42 @@ async def recommend_routine(
 )
 def discover_products(
     payload: ProductRecommendationRequest,
+    db: Session = Depends(get_db),
 ) -> ProductRecommendationResponse:
-    """Discover India-available skincare products matching the user's routine."""
-    return recommend_products(payload)
+    """Match and rank curated Indian skincare products from the database."""
+    return recommend_products(payload, db)
+
+
+@router.post("/api/v1/products", status_code=status.HTTP_201_CREATED, tags=["catalogue"])
+def add_catalogue_product(
+    payload: ProductAdminCreate,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Add a new verified Indian product record to the catalogue."""
+    product = create_product(payload, db)
+    return {"id": product.id, "name": product.name, "is_active": product.is_active}
+
+
+@router.patch("/api/v1/products/{product_id}", tags=["catalogue"])
+def edit_catalogue_product(
+    product_id: int,
+    payload: ProductAdminUpdate,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Update price, verification date, or ingredients for a catalogue product."""
+    product = update_product(product_id, payload, db)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
+    return {"id": product.id, "name": product.name, "is_active": product.is_active}
+
+
+@router.delete("/api/v1/products/{product_id}", tags=["catalogue"])
+def remove_catalogue_product(
+    product_id: int,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Deactivate a product record without deleting historical references."""
+    product = deactivate_product(product_id, db)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
+    return {"id": product.id, "is_active": product.is_active}

@@ -38,3 +38,7 @@ ml/datasets/scin/processed/
 
 # Keep Python source files in the dataset package trackable
 !ml/datasets/*.py
+
+# Local database files
+*.db
+*.sqlite3

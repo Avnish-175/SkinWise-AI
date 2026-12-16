@@ -73,3 +73,22 @@ footer{max-width:1160px;margin:auto;padding:23px 32px 30px;border-top:1px solid 
 footer span:first-child{font-weight:700;color:var(--green)}
 [hidden]{display:none!important}
 @media(max-width:600px){.site-header{height:64px;padding:0 19px}.header-note{font-size:10px}main{padding:49px 16px 65px}.hero{margin-bottom:39px}h1{letter-spacing:-1.8px}.hero-copy{font-size:13px}.trust-row{gap:8px 13px;font-size:9px}.panel,.result-panel{padding:21px 17px;border-radius:14px}.panel-heading{gap:11px}.optional{font-size:9px}.form-grid{grid-template-columns:1fr;gap:15px}.field select,.field input{height:48px}.upload-zone{min-height:176px}footer{padding:20px 18px;gap:12px;font-size:9px}h2{font-size:23px}}
+
+.compact-hero{margin-bottom:32px}
+.progress-track{height:6px;background:#e4e7df;border-radius:99px;overflow:hidden;margin-bottom:6px}
+.progress-fill{height:100%;background:var(--green);transition:width .25s ease}
+.nav-row{display:flex;gap:12px;margin-top:18px;align-items:center}
+.nav-row .button{margin-top:0;flex:1}
+.nav-next{flex:1.4}
+.concern-group{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+.concern-group legend{font-size:11px;font-weight:600;color:#47564d;padding:0 6px}
+.concern-group label,.checkbox-inline{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+.checkbox-inline input,.concern-group input{width:16px;height:16px;accent-color:var(--green)}
+.card-gap{margin-bottom:14px}
+.card-title-sm{font-size:22px!important;display:block}
+.sub-label{font-size:11px;font-weight:700;color:var(--green-dark);margin:12px 0 4px}
+.product-card{background:#fffefa;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;font-size:12px}
+.product-card a{color:var(--green-dark);font-weight:700;text-decoration:underline}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;background:#e3ebe1;color:var(--green-dark);margin-left:6px}
+.badge-warn{background:#fbefeb;color:#8d493a}
+@media(max-width:600px){.concern-group{grid-template-columns:1fr}.nav-row{flex-direction:column}.nav-row .button{width:100%}}
