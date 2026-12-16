@@ -76,10 +76,12 @@ def recommend_products(payload: ProductRecommendationRequest) -> ProductRecommen
         )
 
     groups: list[ProductCategoryGroupSchema] = []
+    failed_queries = 0
     for cat_name, query in categories_spec:
         try:
             raw_results = provider.search(query, max_results=4)
         except Exception:
+            failed_queries += 1
             raw_results = []
 
         matched_products: list[ProductResultSchema] = []
@@ -123,6 +125,13 @@ def recommend_products(payload: ProductRecommendationRequest) -> ProductRecommen
     return ProductRecommendationResponse(
         provider_available=True,
         provider_name=provider.name,
-        provider_message=f"Results retrieved via {provider.name}.",
+        provider_message=(
+            f"Search provider: {provider.name}. "
+            + (
+                f"{failed_queries} category search(es) failed; retailer search links are shown where no results were returned."
+                if failed_queries
+                else "Search results are discovery listings, not confirmation of current stock or checkout price."
+            )
+        ),
         categories=groups,
     )
