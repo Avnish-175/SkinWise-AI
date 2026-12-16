@@ -101,7 +101,7 @@ def _run_stage(
                     "best_metric": best_metric,
                     "metric_name": early_stopping_metric,
                     "architecture": "mobilenet_v3_small",
-                    "pretrained_weights": PRETRAINED_WEIGHT_ID,
+                    "pretrained_weights": PRETRAINED_WEIGHT_ID if config.pretrained else None,
                 },
                 checkpoint_path,
             )
@@ -121,7 +121,7 @@ def train_mobilenet(config: MobileNetTrainConfig) -> None:
 
     # Reuse existing splits if available; otherwise create deterministic splits
     splits_dir = Path(config.splits_dir)
-    if not (splits_dir / "train.csv").is_file() or not (splits_dir / "val.csv").is_file():
+    if not all((splits_dir / name).is_file() for name in ("train.csv", "val.csv", "test.csv")):
         records, val_report = validate_manifest(Path(config.manifest_path), verify_images=True)
         val_report.to_json(artifacts_dir / "dataset_validation_report.json")
         if not records:
