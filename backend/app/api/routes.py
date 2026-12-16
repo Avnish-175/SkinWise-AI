@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter, File, UploadFile
 
-from backend.app.schemas.image import ImageQualityResponse
+from backend.app.schemas.image import ImageAnalyzeResponse, ImageQualityResponse
 from backend.app.schemas.questionnaire import SkinProfileRequest, SkinProfileResponse
-from backend.app.services.image_service import evaluate_uploaded_image
+from backend.app.services.image_service import (
+    analyze_uploaded_image,
+    evaluate_uploaded_image,
+)
 from backend.app.services.questionnaire_service import classify_skin_profile
 
 router = APIRouter()
@@ -28,6 +31,18 @@ async def check_image_quality(
 ) -> ImageQualityResponse:
     """Assess uploaded photo quality in memory without storing the image."""
     return await evaluate_uploaded_image(file)
+
+
+@router.post(
+    "/api/v1/image/analyze",
+    response_model=ImageAnalyzeResponse,
+    tags=["image"],
+)
+async def analyze_image(
+    file: UploadFile = File(..., description="Facial photo (JPEG, PNG, or WEBP, max 10 MB)."),
+) -> ImageAnalyzeResponse:
+    """Assess photo quality and run experimental CNN inference when a checkpoint is configured."""
+    return await analyze_uploaded_image(file)
 
 
 @router.post(

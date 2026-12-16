@@ -6,6 +6,7 @@
   const fileName = document.getElementById("file-name");
   const checkButton = document.getElementById("check-photo");
   const qualityResult = document.getElementById("quality-result");
+  const analysisResult = document.getElementById("analysis-result");
   const uploadZone = document.getElementById("upload-zone");
   let selectedFile = null;
   let previewUrl = null;
@@ -31,6 +32,7 @@
     uploadZone.hidden = false;
     checkButton.disabled = true;
     qualityResult.hidden = true;
+    analysisResult.hidden = true;
   }
 
   photoInput.addEventListener("change", () => {
@@ -55,6 +57,7 @@
     uploadZone.hidden = true;
     checkButton.disabled = false;
     qualityResult.hidden = true;
+    analysisResult.hidden = true;
   });
 
   document.getElementById("remove-photo").addEventListener("click", clearPreview);
@@ -64,28 +67,48 @@
     checkButton.disabled = true;
     checkButton.textContent = "Checking photo…";
     qualityResult.hidden = true;
+    analysisResult.hidden = true;
     const formData = new FormData();
     formData.append("file", selectedFile);
     try {
-      const response = await fetch(API_BASE + "/api/v1/image/quality", {
+      const response = await fetch(API_BASE + "/api/v1/image/analyze", {
         method: "POST",
         body: formData
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "The photo could not be checked.");
+      const quality = data.quality;
       const labels = {
         acceptable: "Photo looks suitable",
         blurry: "Photo appears blurry",
         poor_lighting: "Lighting needs adjustment",
         face_not_detected: "No face detected"
       };
-      const detail = data.retake_suggestion || data.explanation;
-      showQuality(data.status === "acceptable" ? "success" : "error", labels[data.status] || "Photo checked", detail);
+      const detail = quality.retake_suggestion || quality.explanation;
+      showQuality(quality.status === "acceptable" ? "success" : "error", labels[quality.status] || "Photo checked", detail);
+
+      analysisResult.replaceChildren();
+      const heading = document.createElement("strong");
+      const message = document.createElement("span");
+      if (data.analysis_available) {
+        analysisResult.dataset.state = "success";
+        heading.textContent = `Experimental visual estimate: Dataset grade ${data.predicted_grade} (0–3)`;
+        const probs = Object.entries(data.class_probabilities || {})
+          .map(([k, v]) => `${k}: ${(v * 100).toFixed(1)}%`)
+          .join(" · ");
+        message.textContent = `${data.analysis_explanation} (${probs}) ${data.disclaimer}`;
+      } else {
+        analysisResult.dataset.state = "info";
+        heading.textContent = "Experimental CNN analysis unavailable";
+        message.textContent = data.analysis_explanation;
+      }
+      analysisResult.append(heading, message);
+      analysisResult.hidden = false;
     } catch (error) {
       showQuality("error", "Couldn't reach SkinWise AI", error.message || "Check that the API is running and try again.");
     } finally {
       checkButton.disabled = !selectedFile;
-      checkButton.innerHTML = 'Check photo quality <span>↗</span>';
+      checkButton.innerHTML = 'Check photo &amp; visual estimate <span>↗</span>';
     }
   });
 
