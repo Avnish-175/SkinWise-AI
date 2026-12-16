@@ -69,6 +69,10 @@ def validate_manifest(
                 continue
 
             img_path = Path(raw_path)
+            # Resolve relative image paths against the manifest directory, not the process CWD.
+            if not img_path.is_absolute():
+                img_path = manifest_path.resolve().parent / img_path
+            img_path = img_path.resolve()
             if not img_path.is_file():
                 report.invalid_records.append(InvalidRecord(idx, raw_path, "Image file not found"))
                 continue
