@@ -113,7 +113,7 @@
       showQuality("error", "Couldn't reach SkinWise AI", error.message || "Check that the API is running and try again.");
     } finally {
       checkButton.disabled = !selectedFile;
-      checkButton.innerHTML = 'Check photo &amp; visual estimate <span>↗</span>';
+      checkButton.textContent = "Check photo & visual estimate ↗";
     }
   });
 
@@ -132,6 +132,9 @@
     };
     submit.disabled = true;
     submit.textContent = "Building your profile…";
+    document.getElementById("profile-result").hidden = true;
+    document.getElementById("routine-result").hidden = true;
+    document.getElementById("products-result").hidden = true;
     document.getElementById("routine-result").hidden = true;
     try {
       const response = await fetch(API_BASE + "/api/v1/questionnaire/skin-profile", {

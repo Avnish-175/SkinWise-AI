@@ -50,7 +50,7 @@ def _load_cached_model() -> tuple[torch.nn.Module | None, torch.device, str | No
     ckpt_path = Path(raw_path)
     if not ckpt_path.is_file():
         return None, _get_device(), (
-            f"CNN analysis is unavailable because the configured checkpoint was not found at {ckpt_path}."
+            "CNN analysis is unavailable because the configured model checkpoint could not be found."
         )
 
     device = _get_device()
@@ -68,8 +68,8 @@ def _load_cached_model() -> tuple[torch.nn.Module | None, torch.device, str | No
         state_dict = checkpoint.get("model_state_dict", checkpoint)
         model.load_state_dict(state_dict, strict=True)
         model.eval()
-    except Exception as exc:
-        return None, device, f"CNN analysis is unavailable: invalid checkpoint ({exc})."
+    except Exception:
+        return None, device, "CNN analysis is unavailable because the model checkpoint could not be loaded."
 
     _CACHED_MODEL = model
     _CACHED_PATH = resolved
