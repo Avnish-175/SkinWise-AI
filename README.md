@@ -11,7 +11,7 @@ A mobile-first skincare companion built with **Python**, **FastAPI**, **PyTorch*
 - **Phase 3 — Implemented:** responsive frontend, API integration, PWA shell, and regression tests.
 - **Phase 4 — Implemented:** custom PyTorch CNN training and evaluation pipeline.
 - **Phase 5 — Implemented:** MobileNetV3-Small transfer learning and held-out benchmark tooling. Runtime training/benchmark results depend on a permitted dataset and have not been asserted here.
-- **Next:** integrate the selected image model into the existing FastAPI image-analysis flow after dataset licensing and model evaluation are confirmed.
+- **Phase 6 — Implemented:** FastAPI MobileNetV3-Small inference endpoint with optional local checkpoint, cached model loading, and frontend display. No trained checkpoint or validated prediction performance is bundled.
 
 ## Project structure
 
@@ -49,11 +49,12 @@ For regression tests, install `requirements-dev.txt` and run pytest.
 
 - `GET /health`
 - `POST /api/v1/image/quality` — JPEG, PNG, or WEBP photo quality check (10 MiB maximum).
+- `POST /api/v1/image/analyze` — quality check plus optional experimental MobileNetV3-Small estimate when `SKINWISE_ACNE_MODEL_PATH` points to a compatible local checkpoint.
 - `POST /api/v1/questionnaire/skin-profile` — broad questionnaire-derived skin type and sensitivity estimate.
 
 ## Responsible use
 
-Photos are not intentionally persisted by application code. Multipart frameworks may temporarily spool upload bodies to system temporary storage; see [Privacy & Responsible AI](docs/PRIVACY_AND_RESPONSIBLE_AI.md). No CNN predictions or medical diagnoses are currently provided.
+Photos are not intentionally persisted by application code. Multipart frameworks may temporarily spool upload bodies to system temporary storage; see [Privacy & Responsible AI](docs/PRIVACY_AND_RESPONSIBLE_AI.md). CNN estimates are experimental, available only with a locally configured checkpoint, and are not medical diagnoses or validated clinical assessments.
 
 ## Documentation
 
@@ -63,3 +64,5 @@ Photos are not intentionally persisted by application code. Multipart frameworks
 - [Privacy and responsible AI](docs/PRIVACY_AND_RESPONSIBLE_AI.md)
 - [Phase 2 API and pipeline](docs/PHASE2_API_AND_PIPELINE.md)
 - [Phase 3 frontend and tests](docs/PHASE3_FRONTEND_AND_TESTS.md)
+- [Phase 5 MobileNet transfer learning](docs/PHASE5_MOBILENET_TRANSFER_LEARNING.md)
+- [Phase 6 FastAPI inference integration](docs/PHASE6_FASTAPI_MODEL_INTEGRATION.md)
