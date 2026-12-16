@@ -64,6 +64,7 @@ def _run_stage(
     early_stopping_metric: str,
     best_metric: float,
     checkpoint_path: Path,
+    pretrained_weight_id: str | None,
     history_epochs: list[dict[str, object]],
 ) -> float:
     epochs_no_improve = 0
@@ -101,7 +102,7 @@ def _run_stage(
                     "best_metric": best_metric,
                     "metric_name": early_stopping_metric,
                     "architecture": "mobilenet_v3_small",
-                    "pretrained_weights": PRETRAINED_WEIGHT_ID if config.pretrained else None,
+                    "pretrained_weights": pretrained_weight_id,
                 },
                 checkpoint_path,
             )
@@ -190,6 +191,7 @@ def train_mobilenet(config: MobileNetTrainConfig) -> None:
             config.early_stopping_metric,
             best_metric,
             checkpoint_path,
+            PRETRAINED_WEIGHT_ID if config.pretrained else None,
             history_epochs,
         )
 
