@@ -31,7 +31,7 @@ If no checkpoint is configured or the checkpoint is invalid, the endpoint still 
 
 ## 3. Privacy & Responsible AI
 
-- Uploaded photos are processed **in memory** and immediately discarded—never saved to disk or logged.
+- Application services process image bytes in memory and do not intentionally persist or log selfies. FastAPI multipart parsing may temporarily spool upload data to system temporary storage before the route handler receives it; therefore, end-to-end RAM-only handling is not guaranteed. Review temporary-storage protections and request-size limits before deployment. See `docs/PRIVACY_AND_RESPONSIBLE_AI.md`.
 - Outputs are framed strictly as **experimental visual estimates**, not medical diagnoses or clinical severity assessments.
 - Probabilities are explicitly described as uncalibrated model outputs that may be unreliable outside the training data.
 - ACNE04 remains **research-only / non-commercial** and is not validated for Indian skin tones.
