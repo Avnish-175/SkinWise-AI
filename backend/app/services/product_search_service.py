@@ -37,6 +37,16 @@ class ProductSearchProvider(Protocol):
         ...
 
 
+def _safe_http_url(value: object) -> str | None:
+    """Accept only absolute HTTP(S) URLs from external search providers."""
+    if not isinstance(value, str):
+        return None
+    parsed = urllib.parse.urlparse(value.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return None
+    return value.strip()
+
+
 def _parse_inr_price(raw_price: object) -> float | None:
     if raw_price is None:
         return None
@@ -73,7 +83,7 @@ class SerpApiShoppingProvider:
 
         results: list[RawSearchResult] = []
         for item in data.get("shopping_results", [])[:max_results]:
-            link = item.get("link") or item.get("product_link") or ""
+            link = _safe_http_url(item.get("link") or item.get("product_link"))
             if not link:
                 continue
             price = _parse_inr_price(item.get("extracted_price") or item.get("price"))
@@ -83,13 +93,12 @@ class SerpApiShoppingProvider:
                     retailer=item.get("source", "Unknown retailer"),
                     product_url=link,
                     source_url=link,
-                    image_url=item.get("thumbnail"),
+                    image_url=_safe_http_url(item.get("thumbnail")),
                     price_inr=price,
                     price_verified=price is not None,
                     snippet=item.get("snippet", ""),
-                    availability_status=AvailabilityStatus.VERIFIED_AVAILABLE
-                    if price is not None
-                    else AvailabilityStatus.UNVERIFIED_AVAILABILITY,
+                    # A search listing or price does not prove current stock.
+                    availability_status=AvailabilityStatus.UNVERIFIED_AVAILABILITY,
                 )
             )
         return results
@@ -121,7 +130,7 @@ class BraveSearchProvider:
 
         results: list[RawSearchResult] = []
         for item in data.get("web", {}).get("results", [])[:max_results]:
-            link = item.get("url", "")
+            link = _safe_http_url(item.get("url"))
             if not link:
                 continue
             domain = urllib.parse.urlparse(link).netloc.replace("www.", "")
