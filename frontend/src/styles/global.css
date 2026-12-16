@@ -11,6 +11,12 @@
   --green-dark: #294b3c;
   --sage: #e9efe8;
   --sage-soft: #f2f6f0;
+  --lavender-soft: #f3f0f8;
+  --lavender-border: #e1daee;
+  --lavender-ink: #52456b;
+  --peach-soft: #fdf4ed;
+  --peach-border: #f2dccb;
+  --amber-ink: #8a5625;
   --error-bg: #fbefeb;
   --error-ink: #8d493a;
   --shadow: 0 14px 36px rgba(44, 58, 49, 0.06);
@@ -52,6 +58,11 @@ p {
   max-width: 780px;
   margin: 0 auto;
   padding: 36px 20px 64px;
+  transition: max-width 0.25s ease;
+}
+
+.main-container--wide {
+  max-width: 1140px;
 }
 
 .eyebrow {

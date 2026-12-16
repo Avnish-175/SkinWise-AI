@@ -34,7 +34,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <Header />
-      <main className="main-container">
+      <main className={`main-container${step === 4 ? " main-container--wide" : ""}`}>
         <section className="hero">
           <p className="eyebrow">PERSONALIZED SKINCARE COMPANION</p>
           <h1>

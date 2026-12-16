@@ -1,18 +1,47 @@
 import { useState } from "react";
 
-export default function IngredientCard({ item, isCaution = false }) {
+const VARIANT_META = {
+  recommended: {
+    icon: "✦",
+    cardClass: "ing-card ing-card--recommended",
+    badgeText: null,
+    badgeClass: "badge",
+  },
+  caution: {
+    icon: "◐",
+    cardClass: "ing-card ing-card--caution",
+    badgeText: "Use with caution",
+    badgeClass: "badge badge-amber",
+  },
+  avoid: {
+    icon: "✕",
+    cardClass: "ing-card ing-card--avoid",
+    badgeText: "Avoid",
+    badgeClass: "badge badge-warn",
+  },
+};
+
+export default function IngredientCard({ item, variant = "recommended", isCaution = false }) {
   const [expanded, setExpanded] = useState(false);
+  const resolvedVariant = isCaution && variant === "recommended" ? "caution" : variant;
+  const meta = VARIANT_META[resolvedVariant] || VARIANT_META.recommended;
 
   return (
-    <div className="item-card">
-      <div>
-        <strong>{item.name}</strong>
-        {item.patch_test_recommended ? (
-          <span className="badge">Patch test</span>
-        ) : null}
-        {isCaution ? <span className="badge badge-warn">Caution</span> : null}
+    <div className={meta.cardClass}>
+      <div className="ing-card-head">
+        <div className="ing-title-wrap">
+          <span className="ing-icon" aria-hidden="true">
+            {meta.icon}
+          </span>
+          <strong>{item.name}</strong>
+        </div>
+        <div className="ing-badges">
+          {item.patch_test_recommended ? <span className="badge">Patch test</span> : null}
+          {meta.badgeText ? <span className={meta.badgeClass}>{meta.badgeText}</span> : null}
+        </div>
       </div>
-      <p style={{ marginTop: "6px", marginBottom: "6px" }}>{item.purpose}</p>
+
+      <p className="ing-purpose">{item.purpose}</p>
 
       <button
         type="button"
@@ -20,21 +49,27 @@ export default function IngredientCard({ item, isCaution = false }) {
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
-        {expanded ? "Hide details" : "Show details"}
+        {expanded ? "Show less" : "Learn more"}
       </button>
 
       {expanded ? (
         <div className="details-drawer">
-          <p>{item.recommendation_reason}</p>
-          <p>
-            <strong>Irritation notes:</strong> {item.irritation_notes}
-          </p>
+          {item.recommendation_reason ? <p>{item.recommendation_reason}</p> : null}
+          {item.irritation_notes ? (
+            <p>
+              <strong>Usage &amp; irritation notes:</strong> {item.irritation_notes}
+            </p>
+          ) : null}
           {item.extra_caution ? (
             <p>
               <strong>Important caution:</strong> {item.extra_caution}
             </p>
           ) : null}
-          <p className="privacy-note">Reference: {item.source_reference}</p>
+          {item.source_reference ? (
+            <p className="privacy-note" style={{ marginBottom: 0 }}>
+              Reference: {item.source_reference}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>
