@@ -8,10 +8,16 @@ function getCategoryIcon(category) {
   return <DropletIcon size={18} />;
 }
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, budgetInr = null }) {
   const [expanded, setExpanded] = useState(false);
   const status = product.ingredient_verification_status || "unverified";
   const isVerified = status === "verified";
+  const isBudgetFriendly =
+    product.price_inr !== null &&
+    product.price_inr !== undefined &&
+    budgetInr !== null &&
+    budgetInr !== undefined &&
+    product.price_inr <= budgetInr;
   const priceText =
     product.price_inr !== null && product.price_inr !== undefined
       ? `₹${product.price_inr}`
@@ -45,6 +51,7 @@ export default function ProductCard({ product }) {
           <span className={isVerified ? "badge" : "badge badge-warn"} style={{ marginLeft: 0 }}>
             Ingredients: {status}
           </span>
+          {isBudgetFriendly ? <span className="badge">Budget-friendly</span> : null}
           {product.is_stale ? (
             <span className="badge badge-warn">May be outdated</span>
           ) : null}

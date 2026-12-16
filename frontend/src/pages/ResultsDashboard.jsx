@@ -29,34 +29,76 @@ function getStepIcon(stepName) {
   return <DropletIcon size={16} />;
 }
 
-function RoutineTimelineCard({ title, cardClass, steps }) {
-  const [openIndex, setOpenIndex] = useState(null);
+function InteractiveRoutinePanel({ routine }) {
+  const [activeTab, setActiveTab] = useState("morning");
+  const [completed, setCompleted] = useState({});
+  const [openKey, setOpenKey] = useState(null);
+
+  const steps = activeTab === "morning" ? routine.morning_routine : routine.evening_routine;
+  const cardClass = activeTab === "morning" ? "dash-card-morning" : "dash-card-evening";
+
+  const toggleDone = (key) => {
+    setCompleted((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   return (
-    <div className={`dash-card ${cardClass}`}>
-      <span className="result-kicker">{title}</span>
-      <div className="timeline-list">
+    <div className={`dash-card ${cardClass} section-block`}>
+      <span className="result-kicker">INTERACTIVE SKINCARE ROUTINE</span>
+      <div className="tab-row" role="tablist" aria-label="Routine time of day">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "morning"}
+          className="tab-btn"
+          onClick={() => setActiveTab("morning")}
+        >
+          Morning Routine ({routine.morning_routine.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "evening"}
+          className="tab-btn"
+          onClick={() => setActiveTab("evening")}
+        >
+          Evening Routine ({routine.evening_routine.length})
+        </button>
+      </div>
+
+      <div className="timeline-list" role="tabpanel">
         {steps.map((step, idx) => {
-          const isOpen = openIndex === idx;
+          const stepKey = `${activeTab}-${idx}`;
+          const isOpen = openKey === stepKey;
+          const isDone = Boolean(completed[stepKey]);
           return (
-            <div key={idx} className="routine-step-item">
-              <button
-                type="button"
-                className="routine-step-btn"
-                aria-expanded={isOpen}
-                onClick={() => setOpenIndex(isOpen ? null : idx)}
-              >
+            <div
+              key={stepKey}
+              className={`routine-step-item ${isDone ? "step-done" : ""}`}
+            >
+              <div className="routine-step-btn" style={{ cursor: "default" }}>
                 <span className="step-left">
+                  <input
+                    type="checkbox"
+                    className="step-check"
+                    checked={isDone}
+                    aria-label={`Mark ${step.step} completed`}
+                    onChange={() => toggleDone(stepKey)}
+                  />
                   <span className="step-icon-box">{getStepIcon(step.step)}</span>
                   <span>
                     <span className="routine-step-title">{step.step}</span>
                     <span className="routine-step-guide">{step.guidance}</span>
                   </span>
                 </span>
-                <span className="text-button" aria-hidden="true">
-                  {isOpen ? "−" : "+"}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenKey(isOpen ? null : stepKey)}
+                >
+                  {isOpen ? "Hide why" : "Why?"}
+                </button>
+              </div>
               {isOpen ? <div className="routine-step-reason">{step.reason}</div> : null}
             </div>
           );
@@ -68,6 +110,7 @@ function RoutineTimelineCard({ title, cardClass, steps }) {
 
 export default function ResultsDashboard({ results, onBackToQuestionnaire, onRestart }) {
   const [showAiExplainer, setShowAiExplainer] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
   if (!results) return null;
 
@@ -83,6 +126,12 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
     (sum, group) => sum + group.products.length,
     0
   );
+
+  const categoryNames = ["All", ...products.categories.map((g) => g.category)];
+  const visibleGroups =
+    selectedCategory === "All"
+      ? products.categories
+      : products.categories.filter((g) => g.category === selectedCategory);
 
   const predictedInfo =
     imageAnalysis && imageAnalysis.analysis_available
@@ -211,8 +260,8 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
               {showAiExplainer ? (
                 <div className="details-drawer">
                   The AI model compares your uploaded image with patterns it learned during
-                  training and estimates which visual grade is most likely. This is an
-                  experimental estimate and cannot diagnose a skin condition.
+                  training and estimates which visual grade is most likely. It cannot infer
+                  skin type, sensitivity, hydration, or diagnose a medical condition.
                 </div>
               ) : null}
 
@@ -233,19 +282,8 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
         </div>
       </div>
 
-      {/* 3. Morning & Evening Routine Timelines */}
-      <div className="dashboard-grid">
-        <RoutineTimelineCard
-          title="MORNING ROUTINE"
-          cardClass="dash-card-morning"
-          steps={routine.morning_routine}
-        />
-        <RoutineTimelineCard
-          title="EVENING ROUTINE"
-          cardClass="dash-card-evening"
-          steps={routine.evening_routine}
-        />
-      </div>
+      {/* 3. Interactive AM/PM Skincare Routine */}
+      <InteractiveRoutinePanel routine={routine} />
 
       {/* 4. Suggested Ingredients */}
       <div className="section-block">
@@ -268,7 +306,7 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
         ) : null}
       </div>
 
-      {/* 5. Indian Product Recommendations */}
+      {/* 5. Indian Product Recommendations with Category Filters */}
       <div className="section-block">
         <span className="result-kicker">INDIAN PRODUCT RECOMMENDATIONS</span>
         <p style={{ fontSize: "13px", color: "#7b857d", marginBottom: "8px" }}>
@@ -281,13 +319,33 @@ export default function ResultsDashboard({ results, onBackToQuestionnaire, onRes
               }.`}
         </p>
 
-        {products.categories.map((group) => (
+        {products.categories.length > 1 ? (
+          <div className="filter-row" role="group" aria-label="Filter products by category">
+            {categoryNames.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className="filter-btn"
+                aria-pressed={selectedCategory === cat}
+                onClick={() => setSelectedCategory(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {visibleGroups.map((group) => (
           <div key={group.category} style={{ marginBottom: "14px" }}>
             <span className="category-header">{group.category}</span>
             {group.products.length > 0 ? (
               <div className="product-carousel">
                 {group.products.map((prod) => (
-                  <ProductCard key={prod.id} product={prod} />
+                  <ProductCard
+                    key={prod.id}
+                    product={prod}
+                    budgetInr={products.budget_inr}
+                  />
                 ))}
               </div>
             ) : (

@@ -23,23 +23,27 @@ export default function QuestionScreen({
         <div className="sub-progress-fill" style={{ width: pct }} />
       </div>
 
-      <h3 className="question-prompt">{prompt}</h3>
-      {helper ? <p className="question-helper">{helper}</p> : null}
+      <div className="question-split">
+        <div>
+          <h3 className="question-prompt">{prompt}</h3>
+          {helper ? <p className="question-helper">{helper}</p> : null}
 
-      {children}
+          <div className="nav-row">
+            <button className="button button-secondary" type="button" onClick={onBack}>
+              ← Back
+            </button>
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={!canProceed}
+              onClick={onNext}
+            >
+              {nextLabel}
+            </button>
+          </div>
+        </div>
 
-      <div className="nav-row">
-        <button className="button button-secondary" type="button" onClick={onBack}>
-          ← Back
-        </button>
-        <button
-          className="button button-primary"
-          type="button"
-          disabled={!canProceed}
-          onClick={onNext}
-        >
-          {nextLabel}
-        </button>
+        <div>{children}</div>
       </div>
     </div>
   );

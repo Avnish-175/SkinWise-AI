@@ -365,3 +365,43 @@
 .section-block {
   margin-bottom: 20px;
 }
+
+.tab-row,
+.filter-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+}
+
+.tab-btn,
+.filter-btn {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #303a34;
+  border-radius: 99px;
+  padding: 7px 14px;
+  font: 600 12px inherit;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.tab-btn[aria-selected="true"],
+.filter-btn[aria-pressed="true"] {
+  background: #789b83;
+  border-color: #789b83;
+  color: #ffffff;
+}
+
+.step-check {
+  width: 18px;
+  height: 18px;
+  accent-color: #789b83;
+  cursor: pointer;
+  flex: 0 0 18px;
+}
+
+.step-done .routine-step-title {
+  text-decoration: line-through;
+  color: #7b857d;
+}
