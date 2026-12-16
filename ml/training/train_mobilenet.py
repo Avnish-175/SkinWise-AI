@@ -223,6 +223,7 @@ def train_mobilenet(config: MobileNetTrainConfig) -> None:
             config.early_stopping_metric,
             best_metric,
             checkpoint_path,
+            PRETRAINED_WEIGHT_ID if config.pretrained else None,
             history_epochs,
         )
 
