@@ -198,6 +198,9 @@ def train_mobilenet(config: MobileNetTrainConfig) -> None:
     # Stage B: Fine-tuning (unfreeze final N feature blocks with smaller backbone LR)
     stage_b_layers = stage_a_layers
     if config.stage_b_epochs > 0 and config.unfreeze_last_n_blocks > 0:
+        if checkpoint_path.is_file():
+            best_ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
+            model.load_state_dict(best_ckpt["model_state_dict"])
         total_blocks = len(model.features)
         n = min(config.unfreeze_last_n_blocks, total_blocks)
         for block in model.features[total_blocks - n :]:
