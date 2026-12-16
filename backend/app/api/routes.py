@@ -81,7 +81,7 @@ async def recommend_routine(
     response_model=ProductRecommendationResponse,
     tags=["recommendations"],
 )
-async def discover_products(
+def discover_products(
     payload: ProductRecommendationRequest,
 ) -> ProductRecommendationResponse:
     """Discover India-available skincare products matching the user's routine."""
