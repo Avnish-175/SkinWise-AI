@@ -51,6 +51,7 @@
       return;
     }
     selectedFile = file;
+    latestAcneGrade = null;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
     preview.src = previewUrl;
@@ -101,6 +102,7 @@
           .join(" · ");
         message.textContent = `${data.analysis_explanation} (${probs}) ${data.disclaimer}`;
       } else {
+        latestAcneGrade = null;
         analysisResult.dataset.state = "info";
         heading.textContent = "Experimental CNN analysis unavailable";
         message.textContent = data.analysis_explanation;
@@ -130,6 +132,7 @@
     };
     submit.disabled = true;
     submit.textContent = "Building your profile…";
+    document.getElementById("routine-result").hidden = true;
     try {
       const response = await fetch(API_BASE + "/api/v1/questionnaire/skin-profile", {
         method: "POST",
@@ -162,8 +165,12 @@
           acne_grade: latestAcneGrade
         })
       });
-      if (routineRes.ok) {
-        const routine = await routineRes.json();
+      const routineData = await routineRes.json();
+      if (!routineRes.ok) {
+        throw new Error(routineData.detail || "Your skincare routine could not be generated.");
+      }
+      {
+        const routine = routineData;
         const renderSteps = (id, steps) => {
           const el = document.getElementById(id);
           el.replaceChildren();
@@ -187,6 +194,13 @@
         renderSteps("evening-routine-list", routine.evening_routine);
         renderIngredients("suggested-ingredients-list", routine.suggested_ingredients);
         renderIngredients("cautious-ingredients-list", routine.cautious_ingredients);
+        const explanationList = document.getElementById("routine-explanations-list");
+        explanationList.replaceChildren();
+        routine.explanations.forEach(note => {
+          const li = document.createElement("li");
+          li.textContent = note;
+          explanationList.append(li);
+        });
         document.getElementById("routine-disclaimer").textContent = routine.disclaimer;
         document.getElementById("routine-result").hidden = false;
       }
