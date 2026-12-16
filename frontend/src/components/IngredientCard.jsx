@@ -1,36 +1,51 @@
-const INGREDIENT_VISUALS = {
-  niacinamide: { symbol: "N", tone: "mint", label: "Barrier support" },
-  glycerin: { symbol: "滴", tone: "aqua", label: "Hydration" },
-  "hyaluronic acid": { symbol: "H₂O", tone: "blue", label: "Water binding" },
-  ceramides: { symbol: "◈", tone: "peach", label: "Barrier lipids" },
-};
+import { useState } from "react";
+import { DropletIcon, MoleculeIcon, ShieldIcon } from "./SkincareIcons";
 
-function getVisual(item) {
-  const name = String(item?.name || "").toLowerCase();
-  const match = Object.entries(INGREDIENT_VISUALS).find(([key]) => name.includes(key));
-  return match?.[1] || { symbol: "✧", tone: "lilac", label: "Skin support" };
+function getIngredientIcon(key) {
+  if (key === "glycerin" || key === "hyaluronic_acid") return <DropletIcon size={18} />;
+  if (key === "ceramides") return <ShieldIcon size={18} />;
+  return <MoleculeIcon size={18} />;
 }
 
 export default function IngredientCard({ item, isCaution = false }) {
-  const visual = getVisual(item);
+  const [expanded, setExpanded] = useState(false);
+
   return (
-    <article className={`ingredient-visual-card ingredient-visual-card--${visual.tone} ${isCaution ? "is-caution" : ""}`}>
-      <div className="ingredient-visual-card__top">
-        <span className="ingredient-art" aria-hidden="true">{visual.symbol}</span>
-        <div className="ingredient-tags">
-          <span className="ingredient-tag">{isCaution ? "Use with care" : visual.label}</span>
-          {item.patch_test_recommended ? <span className="ingredient-tag ingredient-tag--warning">Patch test</span> : null}
+    <div className={`ingredient-card-pastel ${isCaution ? "ingredient-card-caution" : ""}`}>
+      <div className="ingredient-head">
+        <span className="stat-icon">{getIngredientIcon(item.key)}</span>
+        <div>
+          <strong>{item.name}</strong>
+          {item.patch_test_recommended ? <span className="badge">Patch test</span> : null}
+          {isCaution ? <span className="badge badge-warn">Caution</span> : null}
         </div>
       </div>
-      <h3>{item.name}</h3>
-      <p className="ingredient-purpose">{item.purpose}</p>
-      <details className="ingredient-details">
-        <summary>Explore ingredient</summary>
-        {item.recommendation_reason ? <p><strong>Why it was selected</strong>{item.recommendation_reason}</p> : null}
-        {item.irritation_notes ? <p><strong>Irritation notes</strong>{item.irritation_notes}</p> : null}
-        {item.extra_caution ? <p><strong>Important caution</strong>{item.extra_caution}</p> : null}
-        {item.source_reference ? <p className="ingredient-reference"><strong>Reference</strong>{item.source_reference}</p> : null}
-      </details>
-    </article>
+
+      <p style={{ fontSize: "13px", margin: "4px 0 8px", color: "#303a34" }}>{item.purpose}</p>
+
+      <button
+        type="button"
+        className="text-button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+      >
+        {expanded ? "Hide details" : "Show details"}
+      </button>
+
+      {expanded ? (
+        <div className="details-drawer">
+          <p>{item.recommendation_reason}</p>
+          <p>
+            <strong>Irritation notes:</strong> {item.irritation_notes}
+          </p>
+          {item.extra_caution ? (
+            <p>
+              <strong>Important caution:</strong> {item.extra_caution}
+            </p>
+          ) : null}
+          <p className="privacy-note">Reference: {item.source_reference}</p>
+        </div>
+      ) : null}
+    </div>
   );
 }

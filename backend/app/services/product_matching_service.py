@@ -93,9 +93,9 @@ def _score_product(
         )
 
     why_text = (
-        "Matched because it is " + "; ".join(reasons) + "."
+        "Recommended: " + "; ".join(reasons) + "."
         if reasons
-        else f"Matches category {product.category} in our Indian catalogue."
+        else f"Matches the {product.category.lower()} step in our Indian catalogue."
     )
     return score, why_text, compat
 

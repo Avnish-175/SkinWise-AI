@@ -1,65 +1,90 @@
-const STATUS_LABELS = {
-  verified: "Ingredients verified",
-  partial: "Partial ingredient list",
-  unverified: "Ingredients unverified",
-};
+import { useState } from "react";
+import { BottleIcon, DropletIcon, SunIcon } from "./SkincareIcons";
 
-function formatMatchReason(reason = "") {
-  return String(reason)
-    .replace(/^Matched because /i, "Recommended because ")
-    .replace(/it is targets/gi, "it addresses")
-    .replace(/targets ([^;,.]+)/gi, "addresses $1")
-    .replace(/;\s*contains suggested /gi, "; includes ")
-    .replace(/contains suggested /gi, "includes ");
+function getCategoryIcon(category) {
+  const lower = category.toLowerCase();
+  if (lower.includes("sunscreen")) return <SunIcon size={18} />;
+  if (lower.includes("cleanser")) return <BottleIcon size={18} />;
+  return <DropletIcon size={18} />;
 }
 
 export default function ProductCard({ product }) {
-  const status = String(product.ingredient_verification_status || "unverified").toLowerCase();
+  const [expanded, setExpanded] = useState(false);
+  const status = product.ingredient_verification_status || "unverified";
   const isVerified = status === "verified";
-  const priceKnown = product.price_inr !== null && product.price_inr !== undefined;
-  const sourceIsValid = typeof product.source_url === "string" && /^https?:\/\//i.test(product.source_url);
-  const imageIsValid = typeof product.image_url === "string" && /^https?:\/\//i.test(product.image_url);
+  const priceText =
+    product.price_inr !== null && product.price_inr !== undefined
+      ? `₹${product.price_inr}`
+      : "Price unknown";
 
   return (
-    <article className="product-visual-card">
-      <div className="product-visual-card__image">
-        {imageIsValid ? (
-          <img src={product.image_url} alt={`${product.brand || ""} ${product.product_name || "Skincare product"}`} loading="lazy" />
+    <div className="item-card">
+      <div>
+        {product.image_url ? (
+          <img
+            className="product-thumb"
+            src={product.image_url}
+            alt={`${product.brand} ${product.product_name}`}
+          />
         ) : (
-          <div className="product-placeholder" aria-hidden="true">
-            <span>✧</span><small>SKINWISE PICK</small>
+          <div className="product-placeholder">
+            {getCategoryIcon(product.category)}
+            <span>{product.brand}</span>
           </div>
         )}
-        <span className={`product-status ${isVerified ? "product-status--verified" : "product-status--caution"}`}>
-          {STATUS_LABELS[status] || "Ingredient status unavailable"}
-        </span>
-      </div>
-      <div className="product-visual-card__body">
-        <span className="product-brand">{product.brand || "Skincare"}</span>
-        <h4>{product.product_name || "Product details unavailable"}</h4>
-        <div className="product-price-row">
-          <strong>{priceKnown ? `₹${product.price_inr}` : "Price unavailable"}</strong>
-          <span>{product.product_size || ""}</span>
+
+        <div className="product-price-lg">{priceText}</div>
+        <div style={{ fontWeight: 600, fontSize: "14px", color: "#303a34" }}>
+          {product.product_name}
         </div>
-        {product.retailer ? <p className="product-retailer">{product.retailer}</p> : null}
-        {product.ingredient_highlights?.length ? (
-          <div className="product-ingredient-chips">
-            {product.ingredient_highlights.slice(0, 3).map((name) => <span key={name}>{name}</span>)}
+        <div style={{ fontSize: "12px", color: "#7b857d", marginTop: "2px" }}>
+          {product.product_size || "Size not listed"} · {product.retailer}
+        </div>
+
+        <div style={{ marginTop: "8px" }}>
+          <span className={isVerified ? "badge" : "badge badge-warn"} style={{ marginLeft: 0 }}>
+            Ingredients: {status}
+          </span>
+          {product.is_stale ? (
+            <span className="badge badge-warn">May be outdated</span>
+          ) : null}
+        </div>
+
+        <p style={{ marginTop: "8px", marginBottom: 0, color: "#7b857d", fontSize: "12px" }}>
+          {product.why_it_matches}
+        </p>
+      </div>
+
+      <div>
+        <div className="card-actions">
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+          >
+            {expanded ? "Hide details" : "View details"}
+          </button>
+          <a href={product.source_url} target="_blank" rel="noopener noreferrer">
+            View Product ↗
+          </a>
+        </div>
+
+        {expanded ? (
+          <div className="details-drawer">
+            <p>{product.compatibility_notes}</p>
+            {product.ingredient_highlights && product.ingredient_highlights.length > 0 ? (
+              <p>
+                <strong>Key ingredients:</strong> {product.ingredient_highlights.join(", ")}
+              </p>
+            ) : null}
+            <p>
+              <strong>Price note:</strong> {product.price_note} (Verified:{" "}
+              {product.last_verified_date})
+            </p>
           </div>
         ) : null}
-        <details className="product-details">
-          <summary>Why this matches</summary>
-          {product.why_it_matches ? <p>{formatMatchReason(product.why_it_matches)}</p> : null}
-          {product.compatibility_notes ? <p className="product-caution">{product.compatibility_notes}</p> : null}
-          {product.price_note ? <p className="product-price-note">{product.price_note}</p> : null}
-          {product.is_stale ? <p className="product-caution">This stored price may be outdated. Check the retailer before purchasing.</p> : null}
-        </details>
-        {sourceIsValid ? (
-          <a className="product-view-link" href={product.source_url} target="_blank" rel="noopener noreferrer">
-            View product <span aria-hidden="true">↗</span>
-          </a>
-        ) : <span className="product-link-unavailable">Product link unavailable</span>}
       </div>
-    </article>
+    </div>
   );
 }
