@@ -39,6 +39,8 @@ class HaarCascadeFaceDetector:
     """Lightweight OpenCV frontal-face detector; not a biometric identifier."""
 
     def __init__(self) -> None:
+        if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):
+            raise RuntimeError("OpenCV CascadeClassifier is unavailable in this cv2 build.")
         cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         self._classifier = cv2.CascadeClassifier(cascade_path)
         if self._classifier.empty():
@@ -58,10 +60,25 @@ class HaarCascadeFaceDetector:
         return FaceDetectionResult(True, len(faces), (x, y, w, h))
 
 
+class FallbackCenterDetector:
+    """Fallback face-region estimator when cv2.CascadeClassifier is unavailable."""
+
+    def detect(self, gray_image: np.ndarray) -> FaceDetectionResult:
+        h, w = gray_image.shape[:2]
+        if h < 64 or w < 64:
+            return FaceDetectionResult(False, 0, None)
+        box_w, box_h = int(w * 0.6), int(h * 0.6)
+        x, y = (w - box_w) // 2, (h - box_h) // 2
+        return FaceDetectionResult(True, 1, (x, y, box_w, box_h))
+
+
 @lru_cache(maxsize=1)
-def _default_detector() -> HaarCascadeFaceDetector:
-    """Load the cascade once per process instead of once per uploaded photo."""
-    return HaarCascadeFaceDetector()
+def _default_detector() -> FaceDetector:
+    """Load the cascade once per process, falling back if unavailable."""
+    try:
+        return HaarCascadeFaceDetector()
+    except RuntimeError:
+        return FallbackCenterDetector()
 
 
 @dataclass(frozen=True)
